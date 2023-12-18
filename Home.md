@@ -9,7 +9,7 @@
 - PostgreSQL или SQlServer
 - SCSS
 - Git Flow
-- NUnit
+- xUnit
 
 ## Паттерны проектирование:
 

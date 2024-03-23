@@ -6,14 +6,14 @@
 ## Технологии:
 
 - ASP Core Razor Pages
-- PostgreSQL или SQlServer
-- SCSS
+- SQlServer
+- Scss
 - Git Flow
 - xUnit
 
 ## Паттерны проектирование:
 
-- Чистая архитектура
+- Трехслойная архитектура
 - MVC
 - DI
 

@@ -5,16 +5,6 @@
 
 ## Технологии:
 
-- ASP Core Razor Pages
-- SQlServer
-- Scss
-- Git Flow
-- xUnit
-
-## Паттерны проектирование:
-
-- Трехслойная архитектура
-- MVC
-- DI
-
----
+- Backend: .NET
+- Frontend: Angular
+- Mobile: Kotlin Jetpack Compose

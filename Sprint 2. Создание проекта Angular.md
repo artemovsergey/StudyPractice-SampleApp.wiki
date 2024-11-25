@@ -2,8 +2,7 @@
 
 # Создание проекта Angular
 
-- установить инструмент командной строки Angular
-```npm install -g @angular/cli@latest```
+- установить инструмент командной строки Angular ```npm install -g @angular/cli@latest```
 
 - создание проекта
 ```ng new SportStore.Angular```

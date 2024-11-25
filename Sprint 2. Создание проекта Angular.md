@@ -79,9 +79,7 @@ export default interface User {
 }
 ```
 
-- в папке ```src``` создайте папку ```services``` и выполните команду:
-
-```ng g s userslocal --skip-tests```
+- в папке ```src``` создайте папку ```services``` и выполните команду ```ng g s userslocal --skip-tests```
 
 В результате сгенерируется файл сервиса.
 

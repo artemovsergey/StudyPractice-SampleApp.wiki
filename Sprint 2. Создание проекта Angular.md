@@ -4,8 +4,7 @@
 
 - установить инструмент командной строки Angular ```npm install -g @angular/cli@latest```
 
-- создание проекта
-```ng new SportStore.Angular```
+- создание проекта ```ng new SportStore.Angular```
 
 Примечание: при создании проекта настройки: препроцессор scss, ssr off
 

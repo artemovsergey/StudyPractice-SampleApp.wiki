@@ -332,7 +332,7 @@ openssl x509 -req \
 
 - найдите доверенные центры сертификации и импортируйте файл ```localhost.crt```
 
-![](../_sprints/images/crt.png)
+![](http://192.168.4.90/asv/StudPractice-SampleAppSpa/raw/master/images/crt.png)
 
 
 # Настройка ssl для localhost в приложении Angular:

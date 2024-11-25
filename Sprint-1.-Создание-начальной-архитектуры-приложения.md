@@ -1,60 +1,45 @@
-# Общие настройки для работы в Visual Code
+# Подготовка редактора Visual Code
+- установите и включите ```material icons```
+- в настройках settings => exclude: внесите шаблоны для ```bin``` и ```obj```
 
+**Замечание**: при работе со средой .Net можно применять Visual Studio. Выбор редактора для курса это предпочтение преподавателя.
 
-- отключите расширения C# Dev Kit
-- включите material icons
+# Использование dotnet cli для построения архитектуры приложения
 
-Замечание: при работе со средой .net можно применять Visual Studio
-
-# Проект API. Тип архитектуры: All-In
-
-Реализовать базовую функциональность API
-
-# Использование dotnet CLI
-
-- создайте папку ```SapmleApp``` и перейдите в нее в командной строке.
+- создайте папку ```SampleApp``` и перейдите в нее в командной строке.
 - посмотрите с помощью команды ```dotnet new list``` список доступных проектов и создайте проект ```webapi``` с именем ```SampleApp.API``` командой: dotnet new webapi -o SampleApp.API
 
-
-
-**Замечание**: в приложении будет использовать версия .net core 7.0, в версии 8.0 данная команда по умолчанию для работы с API использует ```minimalAPI```, поэтому для включения контроллеров в версии 8.0 надо использовать флаг ```-controllers```.
+**Замечание**: в приложении будет использоваться версия .net 7.0, в версии 8.0 данная команда по умолчанию для работы с API использует ```minimalAPI```, поэтому для включения контроллеров в версии 8.0 надо использовать флаг ```-controllers```. Чтобы проверить вашу версию наберите команду: ```dotnet --version```.
 
 - добавьте файл решения, находясь в папке рабочей директории, командой ```dotnet new sln```
 
 - добавьте в решение проект API - ```dotnet sln add SampleApp.API```
 
-**Замечание**: добавить все проекты в решение ```dotnet sln add (ls -r **/**.csproj)```
+**Замечание**: можно добавить все проекты в решение одной командой ```dotnet sln add (ls -r **/**.csproj)```. Эта команда работает в Powershell.
 
 - добавьте файл .gitignore (на уровне рабочей директории) - ```dotnet new gitignore```
 
-**Замечание**: Настройка ```Visual Code```: settings => exclude: внесите шаблоны для ```bin``` и ```obj```
-
-
 - откройте начальную архитектуру проекта в ```Visual Code``` командой ```code .```
 
-- поместите в gitignore папки ```bin``` и ```obj```:
-
-
+- поместите в gitignore папки следующие настройки:
 
 ```
-**/bin
-**/obj
+## git rm -r --cached
+/bin/
+/obj/
 ```
 
-
-Для проверки работоспособности приложения запустите API: dotnet run --project SampleApp.API.
+Для проверки работоспособности приложения запустите API: ```dotnet run --project SampleApp.API```.
 
 У вас по конечной точке http://localhost:5290/weatherforecast должен выводится результат в формате json.
 
 **Примечание**: номер порта может быть другим.
 
-
 - добавьте в решение файл ```readme.md```
 
 - commit: "Создание начального проекта API"
 
-- от мастер-ветки создать ветку ```git switch -c sprint1``` и перейти в нее ```git switch sprint1```. Далее работа будет вестись в этой ветке.
-
+- от мастер-ветки создать ветку ```git switch -c sprint1``` и перейти в нее ```git switch sprint1```. Далее работа будет вестись в этой ветке. Чтобы просмотреть все ветки в проекте применяется команда ```git branch```.
 
 
 ## Разработка домена приложения. Модель пользователя
@@ -64,7 +49,7 @@
 ```Csharp
 public class User{
     public Guid Id {get; set;}
-    public string Name {get ;set;}
+    public string Name {get ;set;} = String.Empty;
 }
 ```
 
@@ -73,7 +58,7 @@ public class User{
 
 # Интерфейсы
 
-Создайте папку ```Interfaces``` и поместите следующий класс
+Создайте папку ```Interfaces``` и поместите следующий интерфейс IUserRepository
 
 ```Csharp
 public interface IUserRepository
@@ -88,8 +73,7 @@ public interface IUserRepository
 
 ## Реализация CRUD в UserRepository
 
-Создайте папку ```Repositories``` и поместите там следующий класс, который будет имплементировать (реализовывать) интерфейс ```IUserRepository```.
-
+Создайте папку ```Repositories``` и поместите там следующий класс UserLocalRepository, который будет имплементировать (реализовывать) интерфейс ```IUserRepository```.
 
 ```Csharp
 public class UserLocalRepository : IUserRepository
@@ -140,18 +124,9 @@ public class UserLocalRepository : IUserRepository
 **Примечание**: 
 
 - очистите папку ```Controllers``` от файла WeatherForecastController и файл модели. 
-- в модели данных User будет предупреждение на свойство ```Name```, которое можно убрать так:
-
-```Csharp
-public string Name { get; set; } = string.Empty;
-```
 
 
-т.е указав значение по умолчанию
-
-
-
-# Unit Test
+# Unit Tests
 
 Для реализации unit-тестирования функциональности методов репозитория создадим проект:
 
@@ -159,24 +134,14 @@ public string Name { get; set; } = string.Empty;
 dotnet new xunit -o SampleApp.Tests
 ```
 
-- добавьте проект с тестами в решение.
+- добавьте проект SampleApp.Tests в решение. Проверьте какие проекты находятся в решении командой dotnet sln list
 - добавьте ссылку в проект с тестами на проект API
 
 ```
 dotnet add .\SampleApp.Tests\ reference .\SampleApp.API
 ```
 
-- удалите файл ```UnitTest1```
-
-- создайте класс ```UserLocalRepositoryTests``` в тестовом проекте
-- добавьте проект с тестами в решение.
-- добавьте ссылку в проект с тестами на проект API
-
-```
-dotnet add .\SampleApp.Tests\ reference .\SampleApp.API
-```
-
-- удалите файл ```UnitTest1```
+- удалите файл ```UnitTest1``` в проекте с тестами
 
 - создайте класс ```UserLocalRepositoryTests``` в тестовом проекте
 
@@ -315,12 +280,14 @@ public class UserLocalRepositoryTests
 }
 ```
 
+**Замечание**: если Visual Code перестанет обнаруживать ошибки в коде, то нажмите F1 и выполните команду в строке ```.NET: Restart Language Server```. Проверьте также наличие расширения C#.
+
 - запуск всех тестов ```dotnet test```
 - просмотр все доступных тестов ```dotnet test --list-tests```
 - запуск конкретного списка по фильтру ```dotnet test --filter "FullyQualifiedName=SampleApp.Tests.UserLocalRepositoryTests.CreateUser_ShouldReturnNewUserWithGeneratedId" ```
 
 
-# Создание UsersCotroller для управления пользователями
+# Создание UsersController для управления пользователями
 
 ```Csharp
 
@@ -369,9 +336,10 @@ public class UsersController : ControllerBase
 }
 ```
 
-- запустите API: ```dotnet run --project SampleApp.API```.
+- запустите API: ```dotnet run --project SampleApp.API``` и в средстве Swagger по адресу ```http://localhost:[port]/swagger/index.html``` и попробуйте выполнить конечную точку для получения всех пользователей.
 
-- но сейчас вы получите ошибку
+
+Вы должны получить ошибку:
 
 ```
 Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' while attempting to activate 'SampleApp.API.Controllers.UsersController'.
@@ -379,7 +347,7 @@ Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' wh
 
 Эта ошибка говорит о том, что контроллеру в контруктор требуется реализация интерфейса ```IUserRepository```, которую мы будем получать из контейнера внедрения зависимостей (DI).
 
-# DI
+# Контейнер внедрения зависимостей (Dependency Injection)
 
 Контроллер ```UsersController``` запрашивает в своем конструкторе 
 
@@ -397,8 +365,9 @@ Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' wh
 builder.Services.AddSingleton<IUserRepository, UserLocalRepository>();
 ```
 
-
 - запустите проект и проверьте все конечные точки по пути ```http://localhost:[port]/swagger/index.html```
+
+
 
 # Validation
 
@@ -419,7 +388,7 @@ public class MaxLengthAttribute : ValidationAttribute
 {
     private readonly int _maxLength;
 
-    public MaxLengthAttribute(int maxLength) : base($"Name max {maxLength} ")
+    public MaxLengthAttribute(int maxLength) : base($"Максимальная длина имени: {maxLength} ")
     {
         _maxLength = maxLength;
     }
@@ -459,7 +428,6 @@ dotnet add .\SampleApp.API\ package FluentValidation
 ```
 
 Создайте в папке ```Validations``` новый класс.
-Создайте в папке ```Validations``` новый класс.
 
 ```Csharp
     public class FluentValidator : AbstractValidator<User>
@@ -476,7 +444,7 @@ dotnet add .\SampleApp.API\ package FluentValidation
     }
 ```
 
-Для применения валидатора к конечной точки создания пользователя: 
+Для применения валидатора к конечной точки создания пользователя внесите изменения в код контроллера UsersController: 
 
 
 ```Csharp
@@ -486,8 +454,6 @@ dotnet add .\SampleApp.API\ package FluentValidation
             throw new Exception($"{result.Errors.First().ErrorMessage}");
         }
 ```
-
-**Задание**: проверьте метод контроллера создания пользователя, чтобы имя пользователя начиналось с заглавной буквы.
 
 
 # Postman(Swagger,request.http) для тестирования API
@@ -517,10 +483,12 @@ Content-Type: application/json
 }
 ```
 
-
-
 Проверка запросов осуществляется с помощью VS Code.
 
-**Задание 1**: у пользователя должна быть роль. Создайте модель для роли пользователя, интерфейс, репозиторий, контроллер, валидации, напишите unit-тесты для репозитории.
+**Задание 1**: проверьте все методы валидации при отправке POST запроса на создания пользователя во всех средствах тестирования API
 
-**Задание 2**: при запросе post на создание нового ресурса обычно принято отвечать кодом ```201```. Примените метод ```Created``` для возрата ответа типа ```ActionResult```
+**Задание 2**: у пользователя должна быть роль. Создайте модель ```Role```, а также интерфейс, репозиторий, контроллер, валидации, напишите unit-тесты для репозитории RoleRepository.
+commit: "Создание RolesController"
+
+**Задание 3**: при запросе post на создание нового ресурса обычно принято отвечать кодом ```201```. Примените метод ```Created``` для возврата ответа типа ```ActionResult```
+commit: "Реализация статус-кода 201 в методе контроллера для создания пользователя"

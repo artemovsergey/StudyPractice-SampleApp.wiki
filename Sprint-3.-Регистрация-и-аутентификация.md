@@ -114,7 +114,12 @@ public class SampleAppContext : DbContext
   }
 ```
 
+# Настройка контейнера для контекста базы данных
 
+Program.cs
+```Csharp
+builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configuration["DefaultConnction"]));
+```
 
 
 # Миграции
@@ -123,15 +128,26 @@ public class SampleAppContext : DbContext
 
 В рабочей директории создайте первую миграцию.
 
-`dotnet ef migrations add Initial -s SampleApp.API -p SampleApp.API`
+```dotnet ef migrations add Initial -s SampleApp.API -p SampleApp.API```
 
 Далее, выполните эту миграцию. То есть EF создаст реальные таблицы в базе данных PostgreSQL на основе классов моделей данных указанных в контексте базы данных `SampleAppContext`.
 
-`dotnet ef database update -s SampleApp.API -p SampleApp.API`
+```dotnet ef database update -s SampleApp.API -p SampleApp.API```
 
 **Замечание**: опция `-s` - это стартовый проект, опция `-p` - это текущий проект. Либо, можно зайти в проект `SampleApp.API` явно и не прописывать данные параметры. Также при создании и выполнении миграции сборка решения должна происходить успешно.
 
 **Замечание**: если база данных уже существует, то удалите базу данных `dotnet ef database drop -s SampleApp.API -p SampleApp.API`,а затем примените миграцию
+
+**Замечание**: 
+- если вы получаете ошибку ```Host cant be null```, то надо проверить правильность строки подключения,
+- если в ошибке написано об отсутствии базы данных, то надо создать базу даннхы либо на сервере баз данных, либо в конструкторе контекста ```SampleAppContext``` с помощью создания нового конструктора:
+
+```Csharp
+   public SampleAppContext()
+    {
+        Database.EnsureCreated();
+    }
+```
 
 # Настройка хранения паролей
 

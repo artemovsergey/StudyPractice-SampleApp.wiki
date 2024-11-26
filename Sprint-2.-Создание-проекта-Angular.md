@@ -21,7 +21,6 @@
 
 # Создание компонента
 
-
 - создайте в папке ```src``` новую папку ```components``` и перейдите в нее.
 - создайте новый компонент ```home``` командой ```ng g c home --skip-tests```. 
 
@@ -51,11 +50,9 @@ import { HomeComponent } from "../components/home/home.component";
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
-  title = 'SportStore.Angular';
+  title = 'SampleApp.Angular';
 }
 ```
-
-
 
 # Настройка HttpClient
 
@@ -92,9 +89,6 @@ export default interface User {
 В результате сгенерируется файл сервиса.
 
 ```ts
-import { Injectable } from '@angular/core';
-import User from '../models/user'
-
 @Injectable({
   providedIn: 'root'
 })

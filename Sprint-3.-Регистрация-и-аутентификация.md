@@ -24,10 +24,12 @@ public class User : Base
 
 # Entity Framework Core
 
-Для реализации взаимодействия с реляционной базой данных мы будем использовать ORM - `Entity Framework Core`. Для этого надо установить пакеты отностильено версии .net проектов следующим способом:
+Для реализации взаимодействия с реляционной базой данных мы будем использовать ORM - `Entity Framework Core`. 
+
+Для этого надо установить пакеты относительно версии .NET, на которой создан проект, следующим способом:
 
 - пакет Microsoft.EntityFrameworkCore
-  `dotnet add .\SportStore.API\ package Microsoft.EntityFrameworkCore -v 7.0.0`
+  `dotnet add .\SampleApp.API\ package Microsoft.EntityFrameworkCore -v 7.0.0`
 
 для миграций
 
@@ -38,16 +40,16 @@ public class User : Base
 
 - `Npgsql.EntityFrameworkCore.PostgreSQL`
 
-При установке пакетов надо соблюдать версионность относительно версии фреймворка .net В данном приложении применяется `net7.0`
+При установке пакетов надо соблюдать версионность относительно версии фреймворка. В данном приложении применяется `net7.0`
 
 **Замечание**: установить пакеты можно несколькими способами:
 
 - dotnet cli
-- установка графических пакетов
+- установка с помощью графических пакетов
 - Visual Studio
 - через файл `csproj`
 
-В результате добавления пакетов в `SportStore.API.csproj` будет выглядеть следующим образом:
+В результате добавления пакетов в `SampleApp.API.csproj` будет выглядеть следующим образом:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.Web">
@@ -75,21 +77,29 @@ public class User : Base
 </Project>
 ```
 
-Далее, создайте папку `Data` и добавьте класс `SportStoreContext`. Это класс будет конфигурировать отображение моделей данных на таблицы в базе данных.
+Далее, создайте папку `Data` и добавьте класс `SampleAppContext`. Это класс будет конфигурировать отображение моделей данных на таблицы в базе данных.
 
 ```Csharp
-public class SportStoreContext : DbContext
+public class SampleAppContext : DbContext
 {
     public DbSet<User> Users { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    public SampleAppContext(DbContextOptions<SampleAppContext> opt) : base(opt)
     {
-        optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=SportStoreCourse;Username=;Password=");
+        
     }
+
 }
 ```
 
-В параметрах подключения к базе данных поставьте свой `UserName` и `Password`
+**Замечание**: для внесения строки подключения прямо в класс контекста можно применить метод:
+
+```Csharp
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=SampleAppCourse;Username=;Password=");
+    }
+```
 
 # Миграции
 
@@ -97,15 +107,15 @@ public class SportStoreContext : DbContext
 
 В рабочей директории создайте первую миграцию.
 
-`dotnet ef migrations add Initial -s SportStore.API -p SportStore.API`
+`dotnet ef migrations add Initial -s SampleApp.API -p SampleApp.API`
 
-Далее, выполните эту миграцию. То есть EF создаст реальные таблицы в базе данных PostgreSQL на основе классов моделей данных указанных в контексте базы данных `SportStoreContext`.
+Далее, выполните эту миграцию. То есть EF создаст реальные таблицы в базе данных PostgreSQL на основе классов моделей данных указанных в контексте базы данных `SampleAppContext`.
 
-`dotnet ef database update -s SportStore.API -p SportStore.API`
+`dotnet ef database update -s SampleApp.API -p SampleApp.API`
 
-**Замечание**: опция `-s` - это стартовый проект, опция `-p` - это текущий проект. Либо, можно зайти в проект `SportStore.API` явно и не прописывать данные параметры. Также при создании и выполнении миграции сборка решения должна происходить успешно.
+**Замечание**: опция `-s` - это стартовый проект, опция `-p` - это текущий проект. Либо, можно зайти в проект `SampleApp.API` явно и не прописывать данные параметры. Также при создании и выполнении миграции сборка решения должна происходить успешно.
 
-**Замечание**: если база данных уже существует, то удалите базу данных `dotnet ef database drop -s SportStore.API -p SportStore.API`,а затем примените миграцию
+**Замечание**: если база данных уже существует, то удалите базу данных `dotnet ef database drop -s SampleApp.API -p SampleApp.API`,а затем примените миграцию
 
 # Настройка хранения паролей
 
@@ -129,8 +139,8 @@ public class SportStoreContext : DbContext
 ```Csharp
 public class UserRepository : IUserRepository
 {
-    private readonly SportStoreContext _db;
-    public UserRepository(SportStoreContext db)
+    private readonly SampleAppContext _db;
+    public UserRepository(SampleAppContext db)
     {
         _db = db;
     }
@@ -270,7 +280,7 @@ Cуществует обратное проектирование - по гот�
 ```Csharp
         protected override void OnModelCreating(ModelBuilder builder){
 
-            builder.ApplyConfigurationsFromAssembly(typeof(SportStoreContext).Assembly);
+            builder.ApplyConfigurationsFromAssembly(typeof(SampleAppContext).Assembly);
 
             builder.Entity<User>().HasData(
                 new User(){ Id = 1, Name = "user", ...}

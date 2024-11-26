@@ -101,6 +101,22 @@ public class SampleAppContext : DbContext
     }
 ```
 
+# Конфигурация строки подключения
+
+В ```appsettings.json``` внесите изменения:
+
+```json
+ "ConnectionStrings": {
+    "MSSQL": "Server=localhost,1433;Database=Colledge;Trust Server Certificate=True;MultipleActiveResultSets=true",
+    "MSSQLAuth": "Server=localhost,1433;Database=Colledge;UserId=yourUsername;Password=yourPassword;MultipleActiveResultSets=true;",
+    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=Colledge;Trusted_Connection=True;MultipleActiveResultSets=true",
+    "PostgreSQL": "Host=localhost;Port=5432;Database=Colledge;Username=postgres;Password=root"
+  }
+```
+
+
+
+
 # Миграции
 
 **Замечание**. Перед работой с базой данных надо подготовить модели данных. Вместо типа `Guid` нам теперь нужно использовать тип `int` для свойства `Id`. Это требование EF. Внесите изменения в те места, где раньше использовался тип `Guid`: интерфейсы, репозитории, контроллеры, тесты. Команды `dotnet build` и `dotnet test` должны выполняться успешно.

@@ -5,7 +5,7 @@
 ```Csharp
     public interface ITokenService
     {
-        string CreateToken(int UserId);
+        string CreateToken(string UserLogin);
     }
 ```
 
@@ -30,10 +30,10 @@ public class TokenService : ITokenService
       _key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["TokenKey"]!));
     }
 
-    public string CreateToken(int UserId)
+    public string CreateToken(string UserLogin)
     {
        var claims =  new List<Claim>{
-         new Claim(JwtRegisteredClaimNames.Name, UserId.ToString())
+         new Claim(JwtRegisteredClaimNames.Name, UserLogin)
        };
 
        var creds = new SigningCredentials(_key, SecurityAlgorithms.HmacSha512Signature);
@@ -66,10 +66,10 @@ appsettings.Development.json
 - зарегистрируйте в контейнер DI сервис `TokenService`.
 - внедрите объект `ITokenService` в конструктор `UserController`.
 - в методе создания пользователя измените входную модель с ```User``` на ```UserDto``` 
-- в методе создания пользователя сформируйте из данных модели представления объект ```User```, сгенерировав ```PasswordHash``` и ```PasswordSalt```
+- в методе создания пользователя сформируйте из данных модели представления объект ```User```, сгенерировав ```PasswordHash``` и ```PasswordSalt```, как это делалось в SeedController
 - примените метод генерации токена из сервиса к полю `Token` у пользователя.
-- проверьте конечную точку создания пользователя: у пользователя должны быть хэши паролей и токен
 - измените валидаторы с проверки поля ```Name``` на проверку поля ```Login```.
+- проверьте конечную точку создания пользователя: у пользователя должны быть хэши паролей и токен
 
 
 # Middleware

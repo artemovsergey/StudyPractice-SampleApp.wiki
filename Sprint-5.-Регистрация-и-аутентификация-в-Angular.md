@@ -179,6 +179,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 ```
 
 - проверьте импорт в компоненте ```auth```: должны быть ```FormsModule, MatInputModule, MatFormField, MatLabel, MatIcon```
+- включить в app.config.ts провайдер анимации браузера ```provideAnimationsAsync()```
 
 **Замечание**: в консоли браузера может быть предупреждение про autocompele для полей ввода. Поставьте атрибут ```autocomplete="off"``` для полей ввода.
 

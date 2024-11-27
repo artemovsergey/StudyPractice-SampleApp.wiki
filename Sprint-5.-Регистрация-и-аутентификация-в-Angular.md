@@ -339,7 +339,7 @@ router:Router = new Router()
 - проверьте импорт модулей в компоненте ```sign```
 
 ```ts
-imports: [MatButton, MatFormField, CommonModule, MatLabel, FormsModule, MatIcon, MatInputModule]
+imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonModule]
 ```
 
 **Задание**: при успешной регистрации перейдите на компонент авторизации.

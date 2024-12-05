@@ -82,6 +82,9 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
         </div>
 ```
 
+**Замечание**: раньше мы передавали в метод sign(this.model), а теперь у нас нет модели, а есть состояние формы this.signForm.value
+
+
 
 # Входные и выходные параметры
 

@@ -16,6 +16,71 @@
         </div>
 ```
 
+- объявите в компоненте SignComponent переменную ```sign: FormGroup```
+- в конструкторе компонента мы на поля с именем login и password привязываем встроенные валидаторы, а также на всю форму привязываем наш собственный валидатор для проверки логина пользователя.
+
+```ts
+    this.signForm = new FormGroup({
+      login: new FormControl("", [Validators.required]),
+      password: new FormControl("", [Validators.maxLength(8)])
+    }, {validators: [this.checkLoginValidator]})
+```
+
+далее приводится метод валидатора
+
+```ts
+private checkLoginValidator : ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const login = control.get('login');    
+    if(login?.value == "admin"){
+      console.log("логин: ", login!.value)
+      return { "checkConfirmLogin": "Недопустимый логин пользователя!" }
+    }
+    return null
+}
+```
+
+для примера можно посмотреть как работают валидаторы для отдельного контрола в форме, тогда их надо привязывать отдельно
+
+```ts
+// валидатор для login
+  private nameValidator(nameRe: RegExp): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const forbidden = nameRe.test(control.value);
+      return forbidden ? {forbiddenName: {value: control.value}} : null;
+    };
+  }
+  
+  //валидатор для password
+  private passwordLengthValidator = () : ValidatorFn => {
+      return (control: AbstractControl): ValidationErrors | null => {
+    
+      if (control.value === "123" ) {
+        return { "login = 123": true };
+      }
+
+      return control.value
+      }
+  }
+```
+
+- для включения валидации на форме надо в атрибуте теге form написать атрибту ```[formGroup]="signForm"```, также убрать явную привязку данных в input. Теперь input будет выглядеть так:
+
+```
+<input matInput formControlName="login" type="text" autocomplete="off" />
+```
+
+Также сделайте для других полей, которым нужна валидация
+
+
+Ниже приводится блок кода, который показывает информацию, если срабатывают валидаторы
+
+```html
+        <div class="alert" *ngIf="signForm.hasError('checkConfirmLogin') && (signForm.touched || signForm.dirty)">
+            <label>
+                Недопустимый логин пользователя!
+            </label>
+        </div>
+```
 
 
 # Входные и выходные параметры

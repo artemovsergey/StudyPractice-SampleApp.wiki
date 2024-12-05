@@ -1,5 +1,22 @@
 # Валидация в формах Angular
 
+## Блок кода для отладочной информации
+
+```html
+        <div *ngIf="signForm.invalid">
+            <p>
+                Значение формы: {{signForm.value | json}}
+            </p>
+            <p>
+                Статус формы: {{signForm.status| json}}
+            </p>
+            <p>
+                Проверка логина: {{signForm.hasError('checkConfirmLogin') | json }}
+            </p>
+        </div>
+```
+
+
 
 # Входные и выходные параметры
 

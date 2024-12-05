@@ -71,7 +71,6 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 
 Также сделайте для других полей, которым нужна валидация
 
-
 Ниже приводится блок кода, который показывает информацию, если срабатывают валидаторы
 
 ```html
@@ -84,6 +83,52 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 
 **Замечание**: раньше мы передавали в метод sign(this.model), а теперь у нас нет модели, а есть состояние формы this.signForm.value
 
+# SnackBar
+
+- в компоненте SignComponent объявите переменную ```snackBar: MatSnackBar = inject(MatSnackBar)```. Для этого в секцию imports поместите модуль ```MatSnackBarModule````.
+
+- далее, создайте метод
+
+```
+  openSnackBar(message: string) {
+    this.snackBar.open(message, "", { duration: 3000});
+  }
+```
+
+- теперь можно этот метод вызвать, например, при успешной регистрации пользователя со значением параметра message = "Пользователь успешно зарегистрирован!".
+
+# Пакет ngx-toastr
+
+- установите пакет, добавив в ```package.json``` новую строку в секцию ```dependencies``` под названием  "ngx-toastr": "^19.0.0"
+- выполните в командной строке в проекте Angular команду: npm install
+- в app.config.ts в секцию providers добавьте новый пункт 
+
+```ts
+
+import { provideToastr } from 'ngx-toastr';
+
+provideToastr({
+                timeOut: 10000,
+                positionClass: 'toast-bottom-right',
+                preventDuplicates: true,
+              })
+...
+
+
+```
+
+- в файле angular.json в секцию styles добавьте стили "./node_modules/ngx-toastr/toastr.css"
+- теперь вы можете внедрять сервиc всплывающиз сообщений в компоненты. Так, например, для работы в SignComponent нам надо запросить объект в конструкторе
+
+
+```
+constructor(private toast: ToastrService)
+```
+
+предварительно импортировав данный класс ```import { ToastrService } from 'ngx-toastr';```
+
+- далее, при успешной регистрации можно показать пользователю сообщение путем вызова метода ```this.toast.success("Пользователь зарегистрирован")```
+
 
 
 # Входные и выходные параметры
@@ -94,7 +139,7 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 
 # Spinner loading
 
-# Пакет ngx-toastr
+
 
 # Guards
 

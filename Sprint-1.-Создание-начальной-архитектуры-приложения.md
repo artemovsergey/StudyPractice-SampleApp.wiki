@@ -301,13 +301,13 @@ dotnet add .\SampleApp.API\ package FluentValidation
 Создайте в корнейвой директории папку ```requests``` в которой создайте файл с расширением http. Например, ```getusers.http```
 
 
-```http
+```
 @api = http://localhost:5137
 GET {{api}}/Users
 ```
 
 postuser.http
-```http
+```
 @api = http://localhost:5137
 POST {{api}}/Users
 Content-Type:  application/json

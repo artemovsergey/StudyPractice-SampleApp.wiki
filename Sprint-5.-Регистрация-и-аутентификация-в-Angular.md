@@ -2,14 +2,12 @@
 
 # Регистрация пользователя
 
-- в проекте Angular в папке ```components``` создайте компоненты ```header``` и ```users```. Для этого перейдите в ```components``` и выполните команды: 
+- создайте компоненты ```header``` и ```users```. Для этого выполните команды: 
 
 ```
-ng g c header --skip-tests
+ng g c header
+ng g c users
 ```
-
-- выполните также для ```users```
-
 
 # Провайдер роутера
 
@@ -27,11 +25,6 @@ import { routes } from './app.routes';
 
 app.routes.ts
 ```ts
-import { Routes } from '@angular/router';
-import { HeaderComponent } from '../components/header/header.component';
-import { HomeComponent } from '../components/home/home.component';
-import { UsersComponent } from '../components/users/users.component';
-
 export const routes: Routes = [
     { path: 'header', component: HeaderComponent },
     { path: 'users', component: UsersComponent },
@@ -42,20 +35,14 @@ export const routes: Routes = [
 
 # Компонент router-outlet
 
-- в шаблоне ``app`` внесите изменения. Также импортируйте компонент ```header``` в ```app``` компонент.
+- в шаблоне ``app`` внесите изменения. Также импортируйте компонент ```header``` в шаблон ```app.component.html```.
 
 ```html
 <app-header/>
 <router-outlet/>
 ```
 
-# Angular Material
-
-- установите пакет
-
-```
-ng add @angular/material
-```
+# Тема для Angular Material
 
 в ```angular.json``` в разделе ```styles``` подключите предустановленную тему:
 
@@ -70,12 +57,11 @@ ng add @angular/material
 
 - установка пакета для локальной разработки
 
-- ```npm install material-design-icons --save```
-- ```npm install material-design-icons-iconfont --save```
+- ```npm install material-design-icons-iconfont```
 
 - подключение пакета в ```styles.scss```.
 
-```@import '../node_modules/material-design-icons-iconfont/dist/material-design-icons.css'```
+```@import '../node_modules/material-design-icons-iconfont/dist/material-design-icons.css';```
 
 # Создание компонента header
 
@@ -119,6 +105,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 
 # Создание компонента auth
 
+- создайте компонент auth
 - в шаблоне компонента ```auth``` создайте форму:
 
 ```html
@@ -170,7 +157,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 - замените отображение кнопки
 
 ```html
-    <button mat-button color="primary" type="submit">
+    <button mat-flat-button color="primary" type="submit">
         <mat-icon>
           login
         </mat-icon>
@@ -178,10 +165,12 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
     </button>
 ```
 
-- проверьте импорт в компоненте ```auth```: должны быть ```FormsModule, MatInputModule, MatFormField, MatLabel, MatIcon```
+- проверьте импорт в компоненте ```auth```: должны быть ```FormsModule, MatInputModule, MatFormFieldModule, MatIconModule```
+
 - включить в app.config.ts провайдер анимации браузера ```provideAnimationsAsync()```
 
-**Замечание**: в консоли браузера может быть предупреждение про autocompele для полей ввода. Поставьте атрибут ```autocomplete="off"``` для полей ввода.
+> **Замечание**: в консоли браузера может быть предупреждение про autocompele для полей ввода. Поставьте атрибут ```autocomplete="off"``` для полей ввода.
+
 
 # Создание метода авторизации в API
 
@@ -223,36 +212,27 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
 - создайте сервис ```auth.service.ts```:
 
 ```
-ng g s auth --skip-tests
+ng g s ../services/auth
 ```
 
 ```ts
-import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { map } from 'rxjs/operators';
-import User from '../models/user';
-import { ReplaySubject } from 'rxjs';
-
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
-  baseUrl:String = "http://localhost:[port]/api/";
+  http = inject(HttpClient)
+  currentUser$ = new ReplaySubject<User>(1);
 
-  private currentUserSource = new ReplaySubject<User>(1);
-  currentUser$ = this.currentUserSource.asObservable();
+  token: string = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoidXNlciIsImV4cCI6MTc2ODkzNzgyNX0.H5ELw1tzIEX_RdwZrLmEbkaDiLCukEtQWykp55U3-I0"
 
-  constructor(private http:HttpClient) { }
-
-  login(model:any){
-    
-    return this.http.post<User>(this.baseUrl + "Users/Login", model).pipe(
+  login(model: any){
+    return this.http.post<User>(`${environment.baseUrl}/Users/Login`, model, this.generateHeaders()).pipe(
       map((response: User) => {
         const user = response;
         if(user){
           localStorage.setItem("user",JSON.stringify(user))
-          this.currentUserSource.next(user);
+          this.currentUser$.next(user)
           console.log(user)
         }
         else{
@@ -262,6 +242,12 @@ export class AuthService {
     )
   }
 
+  private generateHeaders = () => {
+    return {
+      headers: new HttpHeaders({'Content-Type': 'application/json','Authorization': 'Bearer ' + this.token})
+    }
+  }
+
 }
 ```
 
@@ -269,7 +255,11 @@ export class AuthService {
 
 ```ts
   login(){
-    this.authService.login(this.model).subscribe({next: r => console.log(r), error: e => console.log(e)})
+      this.authService.login(this.model).subscribe({
+        next: (v) => console.log(v),
+        error: (e) => console.error(e),
+        complete: () => console.info('complete') 
+    })
   }
 ```
 
@@ -278,13 +268,17 @@ export class AuthService {
 - после успешной авторизации надо выполнить переход на компонент ```home```. Для этого создайте объект роутера:
 
 ```ts
-router:Router = new Router()
+router = inject(Router)
 ```
 - добавьте логику перехода в методе ```login``` компонента ```auth```:
 
 ```ts
   login(){
-    this.authService.login(this.model).subscribe({next: r => {this.router.navigate(["home"])}, error: e => console.log(e)})
+      this.authService.login(this.model).subscribe({
+        next: (v) => this.router.navigate(["home"]),
+        error: (e) => console.error(e),
+        complete: () => console.info('complete') 
+    })
   }
 ```
 - проверьте ```localStorage``` на предмет объекта по ключу ```user```
@@ -368,7 +362,7 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 ```ts
   logout(){
     localStorage.removeItem("user")
-    this.currentUserSource.next(null!);
+    this.currentUser$.next(null!);
   }
 ```
 
@@ -378,7 +372,7 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 (click)="authService.logout()"
 ```
 
-**Замечание**: объект ```authService``` в конструкторе должен быть ```public```, чтобы можно было применять методы сервиса в шаблоне компонента.
+> **Замечание**: объект ```authService``` в конструкторе должен быть ```public```, чтобы можно было применять методы сервиса в шаблоне компонента.
 
 **Задание**: после выполения метода ```logout()``` надо перейти на компонент авторизации с помощью роутера. Настройте логику маршрутизации из сервиса ```AuthService```.
 

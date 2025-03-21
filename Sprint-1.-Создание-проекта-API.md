@@ -23,26 +23,18 @@
 - добавьте в решение проект API - ```dotnet sln add SampleApp.API```
 - проверьте добавление командой: ```dotnet sln list```
 
-**Замечание**: можно добавить все проекты в решение одной командой ```dotnet sln add (ls -r **/**.csproj)```. Эта команда работает в Powershell.
-
 - добавьте файл ```.gitignore``` (на уровне проекта API) - ```dotnet new gitignore```
-
-- создайте файл ```.gitignore``` (на уровне рабочей корневой директории) и поместите в ```.gitignore``` следующие настройки:
-
-```
-## git rm -r --cached
-.vscode
-```
 
 Для проверки работоспособности приложения запустите API: ```dotnet run --project SampleApp.API```.
 **Замечание**: для горячей перезагрузки сервера примените команду ```dotnet watch run --project SampleApp.API```.
-
 
 У вас по конечной точке http://localhost:5290/weatherforecast должен выводится результат в формате json.
 
 **Примечание**: номер порта может быть другим.
 
 - добавьте в решение файл ```readme.md```
+
+- инициализируйте в корне проекта git командой: git init
 
 - фиксация изменений в git с сообщением: "Создание начального проекта API" 
 
@@ -183,7 +175,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 ```
 
-Вы должны получить ошибку:
+На текущем моменте вы должны получить ошибку:
 
 ```
 Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' while attempting to activate 'SampleApp.API.Controllers.UsersController'.
@@ -296,21 +288,19 @@ dotnet add .\SampleApp.API\ package FluentValidation
 
 # Инструменты для тестирования API
 
-1. Протестируйте работу API на примере управления пользователями с помощью встроенного средства Swagger по адресу http://localhost:5137/swagger
+1. Протестируйте работу API  и валидацию на примере управления пользователями с помощью встроенного средства Swagger по адресу http://localhost:5137/swagger
 
 2. Postman
 
-3. Запросы .http
+3. Запросы посредством файлов с расширением .http. Создайте в корнейвой директории папку ```requests``` в которой создайте файл с расширением http. Например, ```getusers.http```. Для работы этого способа проверьте наличие расширения в vscode: REST Client.
 
-Создайте в корнейвой директории папку ```requests``` в которой создайте файл с расширением http. Например, ```getusers.http```
-
-
+Пример файла get-запроса get.http
 ```
 @api = http://localhost:5137
 GET {{api}}/Users
 ```
 
-postuser.http
+Пример файла postuser.http
 ```
 @api = http://localhost:5137
 POST {{api}}/Users
@@ -326,7 +316,7 @@ Content-Type:  application/json
 
 **Задание 1**: проверьте все методы валидации при отправке POST запроса на создания пользователя во всех средствах тестирования API
 
-**Задание 2**: у пользователя должна быть роль. Создайте модель ```Role```, а также интерфейс, репозиторий, контроллер, валидации.
+**Задание 2**: Создайте модель ```Role```, а также интерфейс, репозиторий, контроллер, валидации.
 
 Фиксация изменений в git: "Создание RolesController"
 
@@ -336,7 +326,7 @@ Content-Type:  application/json
 
 # Rebase sprint1 в master
 
-- зафиксируйте sprint1
+- зафиксируйте sprint1 c сообщением "Выполнен sprint1"
 - перейдите в master
 - выполните команду git rebase sprint1
 
@@ -345,6 +335,7 @@ Content-Type:  application/json
 
 - установите расширение Material Icons для удобства работы и включите с помощью команды ```>material icon``` по F1
 - в настройках settings => exclude: внесите шаблоны для ```bin``` и ```obj```
+- добавьте горячие клавиши Ctrl+ Пробел для "лампочки".
 
 
 # Возможные ошибки и их решения

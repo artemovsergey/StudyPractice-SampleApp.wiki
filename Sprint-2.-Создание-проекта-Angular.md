@@ -11,7 +11,7 @@
 
 - при создании проекта надо выбрать конфигурацию: препроцессор scss - yes, ssr - no
 
-**Примечание**: по умолчанию выбор по большой букве
+**Примечание**: по умолчанию выбор по большой букве (Y/y)
 
 
 # Обзор архитектуры приложения Angular
@@ -19,8 +19,6 @@
 - перейдите в проект с Angular и проверьте работоспособность сервера командой ```ng serve -o``` по адресу ```http://localhost:4200```
 
 **Замечание**: при первом запуске не отправлять данные по статистике
-
-- внесите в файл ```.gitignore``` (в Angular) файл ```.angular```
 
 # Создание окружения
 
@@ -30,41 +28,39 @@
 
 ```ts
 export const environment = {
-    baseUrl: "http://localhost:5137/api"
+    api: "http://localhost:5137/api"
 };
 ```
 
-
 # Создание модели данных
 
-- в папке ```src``` создайте папку ```models```, в которой создайте файл ```user.ts```
+- в папке ```src``` создайте папку ```models```, в которой создайте файл ```user.entity.ts```
 
 - базовая модель
 ```ts
-export interface IBase{
+export interface Base{
     id: number
 }
 ```
 - модель пользователя
 ```ts
-import { IBase } from "./base";
+import { Base } from "./base.entity";
 
-export default interface User extends IBase {
+export default interface User extends Base {
     name: string;
 }
 ```
 
 # Интерфейсы
 
-- в папке ```src``` создайте папку ```interfaces```, в которой создайте файл ```IRepository.ts```
-
+- в папке ```src``` создайте папку ```interfaces```, в которой создайте файл ```base.repository.ts```
 
 - общий асинхронный интерфейс CRUD
 
 ```ts
 import { Observable } from "rxjs";
 
-export interface IRepository<T> {
+export interface BaseRepository<T> {
 
     get(id: number): Observable<T>;
 
@@ -81,10 +77,10 @@ export interface IRepository<T> {
 
 - интерфейс для пользователей
 ```ts
-import { IRepository } from "./IRepository";
-import User from "../models/user";
+import User from "../models/user.entity";
+import { BaseRepository } from "./base.repository";
 
-export interface IUserRepository extends IRepository<User>{
+export interface IUserRepository extends BaseRepository<User>{
 
 }
 ```
@@ -114,28 +110,28 @@ export class UsersService {
 @Injectable({
   providedIn: 'root'
 })
-export class UsersService implements IUserRepository {
+export class UsersService implements UserRepository {
 
   http = inject(HttpClient)
 
   getAll(): Observable<User[]> {
-      return this.http.get<User[]>(`${environment.baseUrl}/Users`)
+      return this.http.get<User[]>(`${environment.api}/Users`)
   }
 
   get(id: number): Observable<User> {
-    return this.http.get<User>(`${environment.baseUrl}/Users/${id}`)
+    return this.http.get<User>(`${environment.api}/Users/${id}`)
   }
 
   create(u: User): Observable<User> {
-    return this.http.post<User>(`${environment.baseUrl}/Users`, u, this.generateHeaders())
+    return this.http.post<User>(`${environment.api}/Users`, u, this.generateHeaders())
   }
 
   del(id: number): Observable<boolean> {
-    return this.http.delete<boolean>(`${environment.baseUrl}/Users/${id}`)
+    return this.http.delete<boolean>(`${environment.api}/Users/${id}`)
   }
 
   update(u: User): Observable<User> {
-    return this.http.put<User>(`${environment.baseUrl}/Users`, u, this.generateHeaders())
+    return this.http.put<User>(`${environment.api}/Users`, u, this.generateHeaders())
   }
 
   private generateHeaders = () => {
@@ -146,7 +142,6 @@ export class UsersService implements IUserRepository {
 
 }
 ```
-
 
 # Создание компонента
 
@@ -422,15 +417,13 @@ https://dzen.ru/a/ZQ4nAsQZ6GkuFw7_
 
 Также есть путь более быстрого создания сертификата для localhost с приминением mkcert
 
-
-
-Задание: настройте работу API по протоколу https. Добавьте адрес в Properties/launchSettings.json
+**Задание**: настройте работу API по протоколу https. Добавьте адрес в Properties/launchSettings.json
 
 ```
   "applicationUrl": "http://localhost:5137;https://localhost:5138"
 ```
 
-Всвязи с новым адресом API перенастройте фронтенд.
+**Замечание**: Всвязи с новым адресом API (https) перенастройте фронтенд.
 
 
 # Rebase sprint2 в master

@@ -1,5 +1,8 @@
 # Sprint 3 Register and Authentication
 
+- зафиксируйте изменения в master
+- создайте новую ветку sprint3 и перейдите в нее
+
 # Наследование: базовая модель
 
 Создайте абстрактный класс `Base`, который будет служить целью базовой модели для всех моделей.
@@ -153,8 +156,8 @@ builder.Services.AddDbContext<SampleAppContext>(o => o.UseSqlite(builder.Configu
 
 ```Csharp
     public required string Login {get; set;}
-    public required byte[] PasswordHash {get; set;}
-    public required byte[] PasswordSalt {get; set;}
+    public byte[] PasswordHash {get; set;}
+    public byte[] PasswordSalt {get; set;}
 ```
 
 - теперь создайте новую миграцию по именем `AddLoginAndPasswordToUsers`
@@ -226,7 +229,7 @@ public record UserRecordDto {
 };
 ```
 
-- в методе создания пользователя в ```UsersControoler``` замените входную модель ```User user``` на ```UserDto userDto```
+- в методе создания пользователя в ```UsersController``` замените входную модель ```User user``` на ```UserDto userDto```
 
 - сформируйте из userDto объект user в этом же методе.
 

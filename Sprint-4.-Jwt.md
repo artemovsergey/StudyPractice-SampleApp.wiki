@@ -259,6 +259,7 @@ builder.Services.AddJwtServices(builder.Configuration);
 ```
 dotnet tool install --global dotnet-user-jwts
 ```
+Для продакшена используйте ручную генерацию через `System.IdentityModel.Tokens.Jwt`.
 
 
 # Rebase sprint4 в master

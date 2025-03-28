@@ -255,6 +255,11 @@ builder.Services.AddJwtServices(builder.Configuration);
 
 **Задание**: протестируйте jwt-аутентификацию c помошью http-request.
 
+**Замечание**: быстрое генерирование jwt
+```
+dotnet tool install --global dotnet-user-jwts
+```
+
 
 # Rebase sprint4 в master
 

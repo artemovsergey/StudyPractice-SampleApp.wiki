@@ -152,7 +152,7 @@ public class TokenController : ControllerBase
     public IActionResult GenerateToken()
     {
         var claims = new List<Claim> { new Claim(ClaimTypes.Name, "user") };
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["TokenKey"]!));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["TokenPublicKey"]!));
 
         // создаем JWT-токен
         var jwt = new JwtSecurityToken(

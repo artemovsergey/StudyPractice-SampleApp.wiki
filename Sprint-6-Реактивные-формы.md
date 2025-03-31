@@ -63,7 +63,7 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
   }
 ```
 
-- для включения валидации на форме надо в атрибуте теге form написать атрибту ```[formGroup]="signForm"```, также убрать явную привязку данных в input. Теперь input будет выглядеть так:
+- Подключите модуль `ReactiveFormsModule` для включения валидации на форме надо написать атрибт ```[formGroup]="signForm"```, также убрать явную привязку данных в input. Теперь input будет выглядеть та:
 
 ```
 <input matInput formControlName="login" type="text" autocomplete="off" />

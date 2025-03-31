@@ -128,7 +128,12 @@ constructor(private toast: ToastrService)
 предварительно импортировав данный класс ```import { ToastrService } from 'ngx-toastr';```
 
 - далее, при успешной регистрации можно показать пользователю сообщение путем вызова метода ```this.toast.success("Пользователь зарегистрирован")```
+Замечание: вам также понадобится подключить провайдер `provideAnimationsAsync()`:
 
+app.config.ts
+```ts
+import {provideAnimationsAsync} from '@angular/platform-browser/animations/async'
+```
 
 
 # Входные и выходные параметры

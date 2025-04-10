@@ -150,7 +150,14 @@ snackBar: MatSnackBar = inject(MatSnackBar)
 ```
 
 - логика применения
+
 ```ts
+openSnackBar(message: string) {
+ this.snackBar.open(message, "", { duration: 3000});
+}
+
+...
+
 this.openSnackBar("Пользователь успешно зарегистрирован!")
 ```
 

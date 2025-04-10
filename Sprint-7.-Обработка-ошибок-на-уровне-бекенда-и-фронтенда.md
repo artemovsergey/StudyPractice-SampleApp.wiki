@@ -1,6 +1,20 @@
 # Обработка ошибок на уровне бекенда
 
-В проекте API создайте папку Middlewares, в которой создайте промежуточное программное обеспечениеё `ExceptionHandlerMiddleware`. Этот middleware будет перехватывать все возникающие ошибки в нашем приложении. Это удобно тем, что не надо писать для каждого случая try-catch конструкции.
+## Содание собственных типов исключений
+
+Создайте папку Exceptions и в ней создайте класс искоючения NotFoundException:
+
+```Csharp
+public class NotFoundException : Exception
+{
+    public NotFoundException(string message) : base(message)
+    {
+        
+    }
+}
+```
+
+Далее, в проекте API создайте папку Middlewares, в которой создайте промежуточное программное обеспечениеё `ExceptionHandlerMiddleware`. Этот middleware будет перехватывать все возникающие ошибки в нашем приложении. Это удобно тем, что не надо писать для каждого случая try-catch конструкции.
 
 ```Csharp
 public class ExceptionHandlerMiddleware

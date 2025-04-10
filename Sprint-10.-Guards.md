@@ -70,7 +70,8 @@ export const preventUnsavedChangesGuard: CanDeactivateFn<HomeComponent> = (compo
 # Включение защитников на маршруты компонентов
 
 app.routes.ts
-```
+
+```ts
 export const routes: Routes = [
 
     {

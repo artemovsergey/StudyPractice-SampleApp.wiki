@@ -1,5 +1,27 @@
 # Обработка ошибок на уровне бекенда
 
+## Создание модели ответа
+
+- создайте папку Response и в ней класс
+
+```Csharp
+namespace SampleApp.API.Response;
+
+public class ErrorResponse
+{
+    public ErrorResponse(string statusCode, string? message = "", string? detail = "")
+    {
+        StatusCode = statusCode;
+        Message = message;
+        Detail = detail;
+    }
+
+    public string StatusCode { get; set; } = string.Empty;
+    public string? Message {get ;set;} = string.Empty;
+    public string? Detail {get; set;} = string.Empty;
+}
+```
+
 ## Содание собственных типов исключений
 
 Создайте папку Exceptions и в ней создайте класс искоючения NotFoundException:

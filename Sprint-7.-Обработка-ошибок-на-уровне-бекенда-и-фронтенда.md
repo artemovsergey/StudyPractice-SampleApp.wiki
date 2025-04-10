@@ -102,3 +102,121 @@ Program.cs
 ```
 app.UseMiddleware<SampleApp.API.Middleware.ExceptionHandlerMiddleware>();
 ```
+
+# Обработка ошибок на уровне фронтенда
+
+## Всплывающие сообщения (toast)
+
+- установите пакет `npm install ngx-toastr`
+
+- настройке ng-toast в app.config.ts:
+
+
+```ts
+provideToastr({
+      timeOut: 10000,
+      positionClass: 'toast-bottom-right',
+      preventDuplicates: true,
+    })
+```
+
+- добавьте стили в раздел `stykles`:
+
+angular.json
+```ts
+"./node_modules/ngx-toastr/toastr.css",
+```
+
+- в компоненте регистрации примените уведомление об усперной или неуспешной попытке зарегистрировать пользователя. Для этого внедрите сервис в компонент
+
+```ts
+import { ToastrService } from 'ngx-toastr';
+...
+toastService = inject(ToastrService);
+```
+
+- при успешной попытке примените логику:
+
+```ts
+ this.toastService.success("Пользователь зарегистрирован")
+```
+
+**Задание**: Перепишите систему всплывающих сообщений на Angular Material есть своя система уведомлений `MatSnackBar`, которая работает так:
+
+```ts
+import { MatSnackBar } from '@angular/material/snack-bar'
+...
+snackBar: MatSnackBar = inject(MatSnackBar)
+```
+
+- логика применения
+```ts
+this.openSnackBar("Пользователь успешно зарегистрирован!")
+```
+
+В папке src создадим новую папку `interceptors` (перехватчики) и реализуем перехватчик `error.interceptor.ts` всех ошибок в приложении:
+
+error.interceptor.ts
+```ts
+import { HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { NavigationExtras, Router } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
+import { catchError, throwError } from 'rxjs';
+
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  
+  const router = inject(Router);
+  const toast =  inject(ToastrService);
+   
+  return next(req).pipe(
+    catchError(e => {
+      if(e){
+        console.log(e)
+        switch(e.status){
+          case 400:
+            if(e.error.errors){
+              const modalStateErrors = [];
+              for(const key in e.error.errors){
+                if(e.error.errors[key]){
+                  modalStateErrors.push(e.error.errors[key])
+                }
+              }
+
+              toast.error(modalStateErrors.flat().toString())
+              throw modalStateErrors.flat();
+            } 
+            else{
+              toast.error(e.statusText + ": " + e.error.message, e.status)
+            }
+            break;
+
+          case 401:
+            toast.error(e.statusText, e.status)
+            break;
+          case 404:
+            toast.error(e.statusText, e.status)
+            router.navigate(["/not-found"]);
+            break;
+          case 500:
+            const navigationExtras: NavigationExtras = {state: {error: e.error}}
+            toast.error(e.statusText, e.status)
+            router.navigateByUrl('/error-server', navigationExtras);
+            break;    
+          default:
+            toast.error("Произошла непредвиденная ошибка");
+            console.log(e);
+            break;
+        }
+      }
+      return throwError(() => e)
+    })
+  );
+};
+```
+
+
+
+
+
+

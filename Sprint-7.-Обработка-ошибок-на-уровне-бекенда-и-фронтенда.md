@@ -161,6 +161,19 @@ openSnackBar(message: string) {
 this.openSnackBar("Пользователь успешно зарегистрирован!")
 ```
 
+**Замечание**: для плавной работы анимаций во время уведомлений надо настроить
+
+app.config.ts
+```ts
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+...
+provideAnimationsAsync(),
+```
+
+
+
+
+
 В папке src создадим новую папку `interceptors` (перехватчики) и реализуем перехватчик `error.interceptor.ts` всех ошибок в приложении:
 
 error.interceptor.ts
@@ -221,6 +234,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 ```
+
+
 
 
 

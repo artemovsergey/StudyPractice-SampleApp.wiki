@@ -135,6 +135,8 @@ app.UseMiddleware<SampleApp.API.Middleware.ExceptionHandlerMiddleware>();
 
 
 ```ts
+import { provideToastr} from 'ngx-toastr'
+...
 provideToastr({
       timeOut: 10000,
       positionClass: 'toast-bottom-right',
@@ -142,7 +144,7 @@ provideToastr({
     })
 ```
 
-- добавьте стили в раздел `stykles`:
+- добавьте стили в раздел `styles`:
 
 angular.json
 ```ts

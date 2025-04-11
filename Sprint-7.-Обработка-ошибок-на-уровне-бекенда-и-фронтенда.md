@@ -259,7 +259,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 };
 ```
 
+- подключите перехватчик в app.config.ts
 
+```ts
+provideHttpClient(withInterceptors([errorInterceptor]))
+```
 
 
 

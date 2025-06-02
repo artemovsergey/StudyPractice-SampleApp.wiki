@@ -1,8 +1,8 @@
 # Начало работы
 
 - откройте командную строку, 
-- создайте папку SampleApp: mkdir SampleApp
-- перейдите в нее: cd SampleApp
+- создайте папку SampleApp: `mkdir SampleApp`
+- перейдите в нее: `cd SampleApp`
 - выполните команду ```code .``` для открытия проекта SampleApp в Visual Code
 
 # Подготовка редактора Visual Code

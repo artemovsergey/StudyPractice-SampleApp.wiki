@@ -6,4 +6,3 @@
 
 - Backend: .NET
 - Frontend: Angular
-- Mobile: Kotlin Jetpack Compose

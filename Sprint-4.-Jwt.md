@@ -257,7 +257,7 @@ builder.Services.AddJwtServices(builder.Configuration);
 
 **Замечание**: быстрое генерирование jwt
 ```
-dotnet tool install --global dotnet-user-jwts
+dotnet user-jwts create
 ```
 Для продакшена используйте ручную генерацию через `System.IdentityModel.Tokens.Jwt`.
 

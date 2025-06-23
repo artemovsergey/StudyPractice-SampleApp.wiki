@@ -26,10 +26,10 @@ import { routes } from './app.routes';
 app.routes.ts
 ```ts
 export const routes: Routes = [
-    { path: 'header', component: HeaderComponent },
-    { path: 'users', component: UsersComponent },
-    { path: 'home', component: HomeComponent },
-    { path: '', component: HomeComponent },
+    { path: 'header', component: Header },
+    { path: 'users', component: Users },
+    { path: 'home', component: Home },
+    { path: '', component: Home },
 ];
 ```
 

@@ -85,9 +85,9 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 
 - настройте цвет текста
 
-`
+```
 <h1 style="font-size: 2rem; color:#3F51B5; font-weight:500"> Регистрация </h1>
-`
+```
 
 - примените условие включения кнопки, если валидация формы пройдена
 

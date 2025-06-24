@@ -263,7 +263,7 @@ export class AuthService {
   }
 ```
 
-**Замечание**: Observable-объекты - это ленивые объекты, на которые надо подписаться, чтобы получить результат. После успешного ответа от API, мы сохраняем пользователя в ```localStorage``` браузера, сериализуя его в json.
+**Замечание**: Observable-объекты - это ленивые объекты, на которые надо подписаться, чтобы получить результат. После успешного ответа от API, мы сохраняем пользователя в ```localStorage``` браузера, сериализуя json в строку.
 
 - после успешной авторизации надо выполнить переход на компонент ```home```. Для этого создайте объект роутера:
 
@@ -300,7 +300,7 @@ router = inject(Router)
 
 ```ts
   sign(){
-    this.authService.register(this.model).subscribe({next: r => console.log(r),                                                 error: e => console.log(e.error)})
+    this.authService.register(this.model).subscribe({next: r => console.log(r),error: e => console.log(e.error)})
   }
 ```
 

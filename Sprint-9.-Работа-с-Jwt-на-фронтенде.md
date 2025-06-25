@@ -115,3 +115,11 @@ export class AuthService {
 }
 
 ```
+
+- подключите `jwtInterceptor` в `app.config.ts`:
+
+```ts
+    provideHttpClient(
+      withInterceptors([errorInterceptor, jwtInterceptor, loadingInterceptor])
+    ),
+```

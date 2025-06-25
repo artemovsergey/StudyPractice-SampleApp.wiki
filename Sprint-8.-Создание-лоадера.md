@@ -67,7 +67,7 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
 app.config.ts:
 ```ts
     provideHttpClient(
-      withInterceptors([errorInterceptor, jwtInterceptor, loadingInterceptor]),
+      withInterceptors([errorInterceptor, loadingInterceptor]),
     ),
 ```
 

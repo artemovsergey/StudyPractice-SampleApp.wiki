@@ -428,11 +428,78 @@ https://dzen.ru/a/ZQ4nAsQZ6GkuFw7_
   "applicationUrl": "http://localhost:5137;https://localhost:5138"
 ```
 
-**Замечание**: Всвязи с новым адресом API (https) перенастройте фронтенд.
 
+- Отредактируйте настройки https профиля запуска и среды Production:
 
-# Rebase sprint2 в master
+```
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5071",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:7293;http://localhost:5071",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Production"
+      }
+    }
+  }
+}
 
-- зафиксируйте sprint2
+```
+
+- Запуск API на https. 
+
+`dotnet watch run --project .\SampleApp.API\ --launch-profile "https"`
+
+- Теперь надо настроить переменные окружения Angular:
+
+environment.ts
+```ts
+export const environment = {
+    production: true,
+    api: "https://localhost:7293/api/v1"
+};
+```
+
+environment.development.ts
+```ts
+export const environment = {
+    production: false,
+    api: "http://localhost:5071/api/v1"
+};
+```
+
+При этом проверьте, что в angular.json есть настройки:
+
+```
+       "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.development.ts"
+                }
+              ]
+            }
+```
+
+- запустите Angular приложение в режиме production `ng serve --configuration=production`. Теперь и бекенд и фронтенд работают на https. Проверьте работу в браузере. Убедитесь, что фронтенд получает данные с https сервера API.
+
+# Rebase sprint2_angular_getusers в master
+
+- зафиксируйте sprint2_angular_getusers
 - перейдите в master (возможно, добавьте в gitignore .angular в проекте Angular)
-- выполните команду git rebase sprint1
+- выполните команду git rebase sprint2_angular_getusers

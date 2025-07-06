@@ -15,7 +15,7 @@
 - проверьте версию .net командой: ```dotnet --version```.
 
 - посмотрите с помощью команды ```dotnet new list``` список доступных шаблонов и примените ```webapi``` с именем ```SampleApp.API``` командой:  
-```dotnet new webapi -o SampleApp.API```
+```dotnet new webapi --controllers -o SampleApp.API```
 
 - добавьте файл решения, находясь в папке рабочей директории, командой ```dotnet new sln```
 
@@ -31,7 +31,7 @@
 
 По конечной точке `http://localhost:5290/weatherforecast` должен выводится результат в формате json.
 
-**Замечание**: при использовании vscode можно поставить расширение `RestClient`, что дает возможность тестировать API путем использования файлов с расширением `.http`.
+**Замечание**: при использовании vscode можно поставить расширение `RestClient`, что дает возможность тестировать API путем использования файлов с расширением `.http`. В Visual Studio и Rider файлы http работают по умолчанию.
 
 **Примечание**: номер порта может быть другим.
 
@@ -43,12 +43,13 @@
 
 - фиксация изменений: `git commit -m "Создание начального проекта API"`:
 
-- от мастер-ветки создать ветку ```git switch -c sprint1``` и перейти в нее ```git switch sprint1```. Далее работа будет вестись в этой ветке. Чтобы просмотреть все ветки в проекте применяется команда ```git branch```.
+- от мастер-ветки создать ветку ```git switch -c sprint1_user_crud``` и перейти в нее ```git switch sprint1_user_crud```. Далее работа будет вестись в этой ветке. Чтобы просмотреть все ветки в проекте применяется команда ```git branch```.
 
 
-## Разработка домена приложения. Модель пользователя
+# Разработка домена приложения. Модель пользователя
 
 Создайте в проекте ```SampleApp.API``` папку ```Entities```, в которой создайте класс **User**
+**Замечание**: вместо класса для небольших моделей можно использовать `record`.
 
 ```Csharp
 public class User{
@@ -86,9 +87,9 @@ public interface IUserRepository
 }
 ```
 
-## Реализация CRUD в UserRepository
+# Реализация механизма хранения данных
 
-Создайте папку ```Repositories``` и поместите там следующий класс ```UsersMemoryRepository```, который будет имплементировать (реализовывать) интерфейс ```IUserRepository```.
+Создайте папку ```Repositories``` и поместите там следующий класс ```UserMemoryRepository```, который будет имплементировать (реализовывать) интерфейс ```IUserRepository```.
 
 ```Csharp
 public class UsersMemoryRepository : IUserRepository
@@ -137,10 +138,7 @@ public class UsersMemoryRepository : IUserRepository
 
 **Примечание**: очистите папку ```Controllers``` от файла `WeatherForecastController` и файл модели `WeatherForecast`. 
 
-
 # Создание UsersController для управления пользователями
-
-- создайте папку Controllers
 
 ```Csharp
 [ApiController]
@@ -184,7 +182,10 @@ public class UsersController : ControllerBase
 
 - запустите API: ```dotnet run --project SampleApp.API``` и в средстве Swagger по адресу ```http://localhost:[port]/swagger/index.html``` попробуйте выполнить конечную точку для получения всех пользователей.
 
-**Замечание**: для .net9 по умолчанию swagger отсутствует, поэтому надо его подключить пакетом ```Swashbuckle.AspNetCore``` и настроить в `Program.cs`:
+**Замечание**: для .net9 по умолчанию swagger отсутствует, поэтому надо его подключить c помощью пакета `Swashbuckle.AspNetCore`:
+`dotnet add package Swashbuckle.AspNetCore`
+
+- настроить swagger в `Program.cs`:
 
 ```Csharp
 builder.Services.AddSwaggerGen();
@@ -194,13 +195,13 @@ app.UseSwagger();
 app.UseSwaggerUI();
 ```
 
-На текущем моменте вы должны получить ошибку:
+На текущем моменте при запуске приложения вы можете получить ошибку:
 
 ```
 Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' while attempting to activate 'SampleApp.API.Controllers.UsersController'.
 ```
 
-Эта ошибка говорит о том, что контроллеру в контруктор требуется реализация интерфейса ```IUserRepository```, которую мы будем получать из контейнера внедрения зависимостей (DI).
+Эта ошибка говорит о том, что контроллеру в контрукторе требуется реализация интерфейса ```IUserRepository```, которую мы будем получать из контейнера внедрения зависимостей (DI).
 
 # Контейнер внедрения зависимостей (Dependency Injection)
 
@@ -216,6 +217,7 @@ Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' wh
 
 реализацию интерфейса ```IUserRepository```, который ему должен предоставить DI (Dependency Injection) - контейнер внедрения зависимости встроенный во фреймворк ASP Core. Для этого надо зарегистрировать сервис в коллекции сервиcов в проекте API.
 
+Program.cs
 ```Csharp
 builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();
 ```
@@ -342,22 +344,22 @@ Content-Type:  application/json
 
 Фиксация изменений в git: Реализация статус-кода 201 в методе контроллера для создания пользователя
 
-# Rebase sprint1 в master
+# Rebase sprint1_user_crud в master
 
-- зафиксируйте sprint1 c сообщением "Выполнен sprint1"
+- зафиксируйте sprint1 c сообщением "Выполнен sprint1_user_crud"
 - перейдите в master
-- выполните команду git rebase sprint1
+- выполните команду git rebase sprint1_user_crud
 
 
 # Рефакторинг
 
 - установите расширение Material Icons для удобства работы и включите с помощью команды ```>material icon``` по F1
-- в настройках settings => exclude: внесите шаблоны для ```bin``` и ```obj```
-- добавьте горячие клавиши Ctrl+ Пробел для "лампочки".
+- в настройках vscode найдите меню settings => exclude: внесите шаблоны для ```bin``` и ```obj```
+- добавьте горячие клавиши `Ctrl+ Пробел` для "лампочки".
 
 
-# Возможные ошибки и их решения
-## Ошибка скачивания пакетов с nuget.org
+#№ Возможные ошибки и их решения
+#№№ Ошибка скачивания пакетов с nuget.org
 
 - dotnet nuget locals all --clear
 - dotnet dev-certs https --check --trust

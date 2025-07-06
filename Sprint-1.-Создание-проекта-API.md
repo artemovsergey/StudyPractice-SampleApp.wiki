@@ -13,14 +13,14 @@
 # Использование dotnet cli для построения архитектуры приложения
 
 - проверьте версию .net командой: ```dotnet --version```.
+
 - посмотрите с помощью команды ```dotnet new list``` список доступных шаблонов и примените ```webapi``` с именем ```SampleApp.API``` командой:  
 ```dotnet new webapi -o SampleApp.API```
-
-**Замечание**: в приложении будет использоваться версия .net 7, в версии 8 или 9 данная команда по умолчанию не подключает функциональность для работы с контроллерами API, поэтому для включения контроллеров в версии надо использовать флаг ```-controllers```. 
 
 - добавьте файл решения, находясь в папке рабочей директории, командой ```dotnet new sln```
 
 - добавьте в решение проект API - ```dotnet sln add SampleApp.API```
+
 - проверьте добавление командой: ```dotnet sln list```
 
 - добавьте файл ```.gitignore``` (на уровне проекта API) - ```dotnet new gitignore```
@@ -29,7 +29,7 @@
 
 **Замечание**: для горячей перезагрузки сервера примените команду ```dotnet watch run --project SampleApp.API```.
 
-У вас по конечной точке http://localhost:5290/weatherforecast должен выводится результат в формате json.
+По конечной точке `http://localhost:5290/weatherforecast` должен выводится результат в формате json.
 
 **Замечание**: при использовании vscode можно поставить расширение `RestClient`, что дает возможность тестировать API путем использования файлов с расширением `.http`.
 
@@ -39,7 +39,9 @@
 
 - инициализируйте в корне проекта git командой: `git init`
 
-- фиксация изменений в git с сообщением: "Создание начального проекта API" 
+- добавьте все изменения: `git add -A`
+
+- фиксация изменений: `git commit -m "Создание начального проекта API"`:
 
 - от мастер-ветки создать ветку ```git switch -c sprint1``` и перейти в нее ```git switch sprint1```. Далее работа будет вестись в этой ветке. Чтобы просмотреть все ветки в проекте применяется команда ```git branch```.
 
@@ -67,6 +69,20 @@ public interface IUserRepository
    User EditUser(User user, int id);
    bool DeleteUser(int id);
    User FindUserById(int id);
+}
+```
+
+- асинхронная версия
+
+```Csharp
+public interface IUserRepository
+{
+    Task<User> CreateUserAsync(User user, CancellationToken ct);
+    Task<List<User>> GetUsersAsync(UserRequestOption option);
+    Task<User> EditUserAsync(User user, int id);
+    Task<bool> DeleteUserAsync(int id);
+    Task<User> FindUserByIdAsync(int id);
+    Task<User> FindUserByLoginAsync(string login);
 }
 ```
 
@@ -119,7 +135,7 @@ public class UsersMemoryRepository : IUserRepository
 }
 ```
 
-**Примечание**: очистите папку ```Controllers``` от файла WeatherForecastController и файл модели WeatherForecast. 
+**Примечание**: очистите папку ```Controllers``` от файла `WeatherForecastController` и файл модели `WeatherForecast`. 
 
 
 # Создание UsersController для управления пользователями
@@ -168,7 +184,7 @@ public class UsersController : ControllerBase
 
 - запустите API: ```dotnet run --project SampleApp.API``` и в средстве Swagger по адресу ```http://localhost:[port]/swagger/index.html``` попробуйте выполнить конечную точку для получения всех пользователей.
 
-**Замечание**: для .net9 по умолчанию swagger отсутствует, поэтому надо его подключить пакетом ```Swashbuckle.AspNetCore``` и настроить в Program.cs:
+**Замечание**: для .net9 по умолчанию swagger отсутствует, поэтому надо его подключить пакетом ```Swashbuckle.AspNetCore``` и настроить в `Program.cs`:
 
 ```Csharp
 builder.Services.AddSwaggerGen();
@@ -205,7 +221,6 @@ builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();
 ```
 
 - запустите проект и проверьте все конечные точки по пути ```http://localhost:[port]/swagger/index.html```
-
 
 
 # Validation

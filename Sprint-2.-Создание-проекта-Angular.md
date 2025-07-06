@@ -399,14 +399,19 @@ openssl x509 -req \
 
 # Настройка ssl для localhost в приложении Angular:
 
-- в файле ```angular.json``` вставьте в ```options``` в секцию ```serve``` c указанием пути к ssl сертификату и ключу.
+- в файле ```angular.json``` вставьте в ```options``` в секцию ```serve``` c указанием пути папке crt, где находятся ssl сертификат и ключ.
 
 angular.json
 ```json
-   "options": {
-            "sslCert": "./src/crt/localhost.crt",
-            "sslKey": "./src/crt/localhost.key",
+"serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "sslCert": "../crt/localhost.crt",
+            "sslKey": "../crt/localhost.key",
             "ssl": true
+          },
+...
+}
 ```
 
 - запустите приложение ```npm run start``` или ```ng serve```. Приложение должно работать на https

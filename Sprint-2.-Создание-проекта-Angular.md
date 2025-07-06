@@ -428,8 +428,7 @@ https://dzen.ru/a/ZQ4nAsQZ6GkuFw7_
   "applicationUrl": "http://localhost:5137;https://localhost:5138"
 ```
 
-
-- Отредактируйте настройки https профиля запуска и среды Production:
+- Отредактируйте настройки https профиля запуска, измените среду на `Production`:
 
 ```
 {
@@ -500,6 +499,6 @@ export const environment = {
 
 # Rebase sprint2_angular_getusers в master
 
-- зафиксируйте sprint2_angular_getusers
-- перейдите в master (возможно, добавьте в gitignore .angular в проекте Angular)
-- выполните команду git rebase sprint2_angular_getusers
+- зафиксируйте `sprint2_angular_getusers`
+- перейдите в master (возможно, добавьте в gitignore `.angular` в проекте Angular)
+- выполните команду git rebase `sprint2_angular_getusers`

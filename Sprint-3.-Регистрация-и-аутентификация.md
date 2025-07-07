@@ -50,7 +50,7 @@ public class User : Base
 - dotnet cli
 - установка с помощью графических пакетов
 - Visual Studio
-- через файл `csproj``
+- через файл `csproj`
 
 В результате добавления пакетов в `SampleApp.API.csproj` будет выглядеть следующим образом:
 
@@ -165,12 +165,12 @@ builder.Services.AddDbContext<SampleAppContext>(o => o.UseSqlite(builder.Configu
 
 # Создание репозитория для хранения пользователей в базе данных
 
-- создайте в папке `Repositories` новый класс `UsersLocalRepository`,который будет реализовывать интерфейс `IUserRepository`, который мы определили в `sprint1`, но механизм хранения будет использовать базу данных `SQLite`.
+- создайте в папке `Repositories` новый класс `UsersRepository`,который будет реализовывать интерфейс `IUserRepository`, который мы определили в `sprint1`, но механизм хранения будет использовать базу данных `Postgres`.
 
 Обратите внимание какую реализацию будет использовать конструктор репозитория и зарегистрируйте в DI нужные классы. Ниже приводится начальная реализация методов для создания пользователя и просмотра всех пользователей.
 
 ```Csharp
-public class UsersLocalRepository : IUserRepository
+public class UsersRepository : IUserRepository
 {
     private readonly SampleAppContext db;
     public UserRepository(SampleAppContext db)
@@ -355,11 +355,11 @@ Cуществует обратное проектирование - по гот�
 
 **Задание 1**: создайте базовый API контроллер.
 
-**Задание 2**: можно создать реализацию репозитория пользователей, который будет работать с базой данных SQL Server или PostgreSQL. Для SQLServer примените пакет `Microsoft.EntityFrameworkCore.SqlServer`.
+**Задание 2**: можно создать реализацию репозитория пользователей, который будет работать с базой данных SQL Server. Для SQLServer примените пакет `Microsoft.EntityFrameworkCore.SqlServer`.
 
 
 # Rebase sprint3 в master
 
 - зафиксируйте sprint3
 - перейдите в master
-- выполните команду git rebase sprint3
+- выполните команду `git rebase sprint3`

@@ -4,5 +4,5 @@
 
 ## Технологии:
 
-- Backend: .NET
-- Frontend: Angular
+- Backend: .NET 9
+- Frontend: Angular 20

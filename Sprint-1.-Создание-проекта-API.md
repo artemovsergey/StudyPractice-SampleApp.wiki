@@ -74,12 +74,12 @@ public interface IUserRepository
 }
 ```
 
-- асинхронная версия
+- асинхронная версия c UserRequestOption
 
 ```Csharp
 public interface IUserRepository
 {
-    Task<User> CreateUserAsync(User user, CancellationToken ct);
+    Task<User> CreateUserAsync(User user);
     Task<List<User>> GetUsersAsync(UserRequestOption option);
     Task<User> EditUserAsync(User user, int id);
     Task<bool> DeleteUserAsync(int id);

@@ -226,49 +226,7 @@ builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();
 - запустите проект и проверьте все конечные точки по пути ```http://localhost:[port]/swagger/index.html```
 
 
-# Validation
-
-## DataAnnotation
-
-При отравке пост запросов надо проверять модель данных на соответствие валидности. Для этого применяются инструменты: встроенное средства проверки ```DataAnnotation``` и пакет ```FluentValidation```.
-
-Атрибут для проверки минимального длины имени
-```Csharp
-  [MinLength(5,ErrorMessage = "Минимальное длина имени 5")]
-  public string Name {get ;set;} = string.Empty;
-```
-
-Для создания собственного атрибута валидации DataAnnotation создайте папку ```Validations``` и в ней создайте класс ```UserNameMaxLengthValidation```
-
-```Csharp
-public class UserNameMaxLengthValidation : ValidationAttribute
-{
-    private readonly int _maxLength;
-
-    public UserNameMaxLengthValidation(int maxLength) : base($"Максимальная длина имени: {maxLength} ")
-    {
-        _maxLength = maxLength;
-    }
-
-    public override bool IsValid(object? value)
-    {
-        return ((String)value!).Length <= _maxLength;
-    }
-}
-```
-
-Таким образом модель будет выглядеть следующим образом:
-
-```Csharp
-public class User
-{
-    public int Id {get ;set;}
-    
-    [MinLength(5,ErrorMessage = "Минимальное длина имени 5")]
-    [SampleApp.API.Validations.UserNameMaxLengthValidation(10)]
-    public string Name {get ;set;} = string.Empty;
-}
-```
+# Валидация
 
 ## FluentValidation
 
@@ -305,6 +263,8 @@ dotnet add .\SampleApp.API\ package FluentValidation
             throw new Exception($"{result.Errors.First().ErrorMessage}");
         }
 ```
+
+**Примечание**: существуют стандартные способы простой валидации через атрибуты `DataAnnotation` в модели данных.
 
 
 # Инструменты для тестирования API

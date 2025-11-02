@@ -1,4 +1,4 @@
-# Sprint 3 Register and Authentication
+# Sprint 3 Подключение базы данных
 
 - зафиксируйте изменения в master
 - создайте новую ветку sprint3 и перейдите в нее

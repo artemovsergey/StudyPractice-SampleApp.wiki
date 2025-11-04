@@ -131,7 +131,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
   }
 ```
 
-Также надо импортировать модуль ```FormModule``` для работы директивы ```[(ngModel)]```.
+Также надо импортировать модуль ```FormsModule``` для работы директивы ```[(ngModel)]```.
 
 Проверьте работу формы в консоли браузера
 

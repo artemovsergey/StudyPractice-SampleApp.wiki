@@ -29,6 +29,9 @@
 
 - добавьте файл ```.gitignore``` (на уровне проекта API) - ```dotnet new gitignore```
 
+
+
+
 Для проверки работоспособности приложения запустите API: ```dotnet run --project SampleApp.API```.
 
 **Замечание**: для горячей перезагрузки сервера примените команду ```dotnet watch run --project SampleApp.API```.

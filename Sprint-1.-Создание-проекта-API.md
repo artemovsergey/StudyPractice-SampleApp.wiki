@@ -3,13 +3,13 @@
 - откройте командную строку, 
 - создайте папку SampleApp: `mkdir SampleApp`
 - перейдите в нее: `cd SampleApp`
-- выполните команду ```code .``` для открытия проекта SampleApp в Visual Code
+- выполните команду `code .` для открытия проекта SampleApp в Visual Code
 
 # Подготовка редактора Visual Code
 - File - Autosave
 - проверка расширений для работы .NET и Angular
-- установите расширение Material Icons для удобства работы и включите с помощью команды ```>material icon``` по F1
-- в настройках vscode найдите меню settings => exclude: внесите шаблоны для ```bin``` и ```obj```
+- установите расширение Material Icons для удобства работы и включите с помощью команды `>material icon` по F1
+- в настройках vscode найдите меню settings => exclude: внесите шаблоны для `bin` и `obj`
 - добавьте горячие клавиши `Ctrl+ Пробел` для "лампочки".
 
 **Замечание**: при работе со средой .NET можно применять Visual Studio или Rider
@@ -25,11 +25,11 @@
 
 - добавьте в решение проект API - `dotnet sln add SampleApp.API`
 
-- проверьте добавление командой: ```dotnet sln list```
+- проверьте добавление командой: `dotnet sln list`
 
-- добавьте файл ```.gitignore``` (на уровне проекта API) - ```dotnet new gitignore```
+- добавьте файл `.gitignore` (на уровне проекта API) - `dotnet new gitignore`
 
-
+![](image1.png)
 
 
 Для проверки работоспособности приложения запустите API: ```dotnet run --project SampleApp.API```.

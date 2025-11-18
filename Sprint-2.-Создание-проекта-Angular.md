@@ -1,13 +1,11 @@
-# Sprint 2. Введение в Angular
-
 - проверьте фиксацию изменений в master
 - создайте ветку `sprint2_angular_getusers`
 
 # Создание проекта Angular
 
-- установите инструмент командной строки Angular ```npm install -g @angular/cli@latest```
+- установите инструмент командной строки Angular `npm install -g @angular/cli@latest`
 
-- создайте проект новый проект Angular с помощью команды ```ng new SampleApp.Angular --skip-tests```
+- создайте проект новый проект Angular с помощью команды `ng new SampleApp.Angular --skip-tests`
 
 - при создании проекта надо выбрать конфигурации.
 
@@ -16,15 +14,15 @@
 
 # Обзор архитектуры приложения Angular
 
-- перейдите в проект с Angular и проверьте работоспособность сервера командой ```ng serve -o``` по адресу ```http://localhost:4200```
+- перейдите в проект с Angular и проверьте работоспособность сервера командой `ng serve -o` по адресу `http://localhost:4200`
 
 **Замечание**: при первом запуске не отправлять данные по статистике
 
 # Создание окружения
 
-```ng g environments```
+`ng g environments`
 
-- добавьте базовый адрес бекенда в ```environment.development.ts```:
+- добавьте базовый адрес бекенда в `environment.development.ts`:
 
 ```ts
 export const environment = {
@@ -34,7 +32,7 @@ export const environment = {
 
 # Создание модели данных
 
-- в папке ```src``` создайте папку ```models```, в которой создайте файл ```user.entity.ts```
+- в папке `src` создайте папку `models`, в которой создайте файл `user.entity.ts`
 
 - базовая модель
 ```ts
@@ -53,7 +51,7 @@ export default interface User extends Base {
 
 # Интерфейсы
 
-- в папке ```src``` создайте папку ```interfaces```, в которой создайте файл ```base.repository.ts```
+- в папке `src` создайте папку `interfaces`, в которой создайте файл `base.repository.ts`
 
 - создайте общий асинхронный интерфейс CRUD
 
@@ -88,7 +86,7 @@ export interface IUserRepository extends BaseRepository<User>{
 
 # Сервисы
 
-- в папке ```src``` создайте папку ```services``` и выполните команду ```ng g s ../services/users```
+- в папке `src` создайте папку `services` и выполните команду `ng g s ../services/users`
 
 В результате сгенерируется файл сервиса.
 
@@ -145,12 +143,12 @@ export class UsersService implements UserRepository {
 
 # Создание компонента Home
 
-- создайте новый компонент ```home``` командой ```ng g c home```. 
+- создайте новый компонент `home` командой `ng g c home`. 
 
 
 # Рендеринг компонента в главном компоненте
 
-В компоненте ```app``` импортируйте компонент ```home```
+В компоненте `app` импортируйте компонент `home`
 
 ```ts
 import { Component } from '@angular/core';
@@ -182,7 +180,7 @@ app.component.html
 
 # Настройка HttpClient
 
-Найдите в проекте файл конфигурации главного компонента ```app.config.ts``` и замените в нем код. Здесь определяется провайдер для работы с http.
+Найдите в проекте файл конфигурации главного компонента `app.config.ts` и замените в нем код. Здесь определяется провайдер для работы с http.
 
 app.config.ts
 ```ts
@@ -202,7 +200,7 @@ export const appConfig: ApplicationConfig = {
 # Observable. Подписка на запрос
 
 
-Сделайте запрос к коллекции пользователей из API в компоненте ```home```;
+Сделайте запрос к коллекции пользователей из API в компоненте `home`;
 
 home.component.ts
 ```ts
@@ -238,9 +236,9 @@ export class HomeComponent implements OnInit {
 
 # Управляющие конструкции в шаблоне компонента
 
-- в шаблоне компонента ```home``` поместите следующий код:
+- в шаблоне компонента `home` поместите следующий код:
 
-Директива ```*ngFor``` - это директива, которая является простым циклом for. Для включения этой функциональности надо импортировать в компонент ```home``` модуль ```CommonModule``` в секцию imports.
+Директива `*ngFor` - это директива, которая является простым циклом for. Для включения этой функциональности надо импортировать в компонент ```home``` модуль `CommonModule` в секцию imports.
 
 ```html
 <h3> Пользователи </h3>
@@ -278,18 +276,18 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader());
 
 # Установка пакета Angular Material
 
-Выполните установку пакета командой ```ng add @angular/material```. При установке вас попросят выбрать тему, типографию и анимацию. На все вопросы ответьте утвердительно.
+Выполните установку пакета командой `ng add @angular/material`. При установке вас попросят выбрать тему, типографию и анимацию. На все вопросы ответьте утвердительно.
 
 
 # Вывод пользователей в виде таблицы 
 
-В шаблоне компонента ```home``` применяются элементы из библиотеки пользовательского интерфейса ```Angular Material```. Для отображения таблицы нужно импортировать модель ```MatTableModule```,
+В шаблоне компонента `home` применяются элементы из библиотеки пользовательского интерфейса `Angular Material`. Для отображения таблицы нужно импортировать модель `MatTableModule`,
 
 ```ts
 import {MatTableModule} from '@angular/material/table';
 ```
 
-а также объявить новое свойство ```displayedColumns``` в компоненте ```home```, которое нужно для отображение таблицы.
+а также объявить новое свойство `displayedColumns` в компоненте `home`, которое нужно для отображение таблицы.
 
 ```ts
 displayedColumns: string[] = ['id', 'name'];
@@ -322,7 +320,7 @@ home.component.html
 
 ## Создание центра сертификации
 
-- создайте файл ```openssl.conf```
+- создайте файл `openssl.conf`
 
 ```
 [req]
@@ -335,12 +333,12 @@ CN = localhost
 emailAddress = test@git.scc
 ```
 
-- выполните команду только в ```Git Bash``` в директории, где находится файл ```openssl.conf```:
+- выполните команду только в `Git Bash` в директории, где находится файл `openssl.conf`:
 
 ```
 openssl req -x509 -newkey rsa:4096 -days 365 -nodes -keyout root_ca.key -out root_ca.crt -config openssl.conf
 ```
-На выходе генерируются два файла: ```root_ca.key``` и ```root_ca.crt```
+На выходе генерируются два файла: `root_ca.key` и `root_ca.crt`
 
 
 # Генерация приватного ключа
@@ -348,7 +346,7 @@ openssl req -x509 -newkey rsa:4096 -days 365 -nodes -keyout root_ca.key -out roo
 ```
 openssl genrsa -out localhost.key 2048
 ```
-На выходе генерируются ```localhost.key```
+На выходе генерируются `localhost.key`
 
 
 # Создание запроc на подписывание ключа к центру сертификации
@@ -356,11 +354,11 @@ openssl genrsa -out localhost.key 2048
 ```
 openssl req -new -key localhost.key -out localhost.csr -config openssl.conf
 ```
-На выходе генерируются ```localhost.csr```
+На выходе генерируются `localhost.csr`
 
 # Подпись запроса нашим центром сертификации 
 
-- создайте файл ```localhost.ext```
+- создайте файл `localhost.ext`
 
 ```
 authorityKeyIdentifier=keyid,issuer
@@ -386,20 +384,20 @@ openssl x509 -req \
 -CAcreateserial \
 -extfile localhost.ext
 
-На выходе генерируются ```localhost.crt```
+На выходе генерируются `localhost.crt`
 
 # Установить центр сертификации в Chrome
 
 - Настройки -> Конфиденциальность и безопасность -> Безопасность -> Настроить сертификаты
 
-- найдите доверенные центры сертификации и импортируйте файл ```localhost.crt```
+- найдите доверенные центры сертификации и импортируйте файл `localhost.crt`
 
 ![](http://192.168.4.90/asv/StudPractice-SampleAppSpa/raw/master/images/crt.png)
 
 
 # Настройка ssl для localhost в приложении Angular:
 
-- в файле ```angular.json``` вставьте в ```options``` в секцию ```serve``` c указанием пути папке crt, где находятся ssl сертификат и ключ.
+- в файле `angular.json` вставьте в `options` в секцию `serve` c указанием пути папке crt, где находятся ssl сертификат и ключ.
 
 angular.json
 ```json
@@ -414,7 +412,7 @@ angular.json
 }
 ```
 
-- запустите приложение ```npm run start``` или ```ng serve```. Приложение должно работать на https
+- запустите приложение `npm run start` или `ng serve`. Приложение должно работать на https
 
 **Примечание**:
 В этой статье описывается подробно процесс создания самоподписанного сертфиката для localhost.

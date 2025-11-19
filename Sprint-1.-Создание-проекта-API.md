@@ -12,7 +12,7 @@
 - в настройках vscode найдите меню settings => exclude: внесите шаблоны для `bin` и `obj`
 - добавьте горячие клавиши `Ctrl+ Пробел` для "лампочки".
 
-<img width="1366" height="728" alt="image" src="https://github.com/user-attachments/assets/e3a0405d-5a93-411c-a75b-e8713b4c6f96" />
+<img alt="image" src="https://github.com/user-attachments/assets/e3a0405d-5a93-411c-a75b-e8713b4c6f96" />
 
 
 **Замечание**: при работе со средой .NET можно применять Visual Studio или Rider

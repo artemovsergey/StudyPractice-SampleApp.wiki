@@ -10,7 +10,7 @@
 - проверка расширений для работы .NET и Angular
 - установите расширение Material Icons для удобства работы и включите с помощью команды `>material icon` по F1
 - в настройках vscode найдите меню settings => exclude: внесите шаблоны для `bin` и `obj`
-- добавьте горячие клавиши `Ctrl+ Пробел` для "лампочки".
+- добавьте горячие клавиши `Shift + Пробел` для "лампочки".
 
 <img alt="image" src="https://github.com/user-attachments/assets/e3a0405d-5a93-411c-a75b-e8713b4c6f96" />
 
@@ -19,10 +19,9 @@
 
 # Использование dotnet cli для построения архитектуры приложения
 
-- проверьте версию .net командой: `dotnet --version`.
+- проверьте версию .net командой: `dotnet --version`. Версия: 9.0.37
 
-- посмотрите с помощью команды `dotnet new list` список доступных шаблонов и примените `webapi` с именем `SampleApp.API` командой:  
-`dotnet new webapi -controllers -o SampleApp.API`
+- создайте проект webapi: `dotnet new webapi -controllers -o SampleApp.API`
 
 - добавьте файл решения, находясь в папке рабочей директории, командой `dotnet new sln`
 
@@ -32,34 +31,38 @@
 
 - добавьте файл `.gitignore` (на уровне проекта API) - `dotnet new gitignore`
 
-![](image1.png)
+Для проверки работоспособности приложения перейдите в проект SampleApp.API и запустите API: `dotnet run`.
 
-
-Для проверки работоспособности приложения запустите API: ```dotnet run --project SampleApp.API```.
+<img alt="image" src="https://github.com/user-attachments/assets/b56b49bf-1aca-49bc-97dd-bf7b10d6ebf5" />
 
 **Замечание**: для горячей перезагрузки сервера примените команду ```dotnet watch run --project SampleApp.API```.
 
 По конечной точке `http://localhost:5290/weatherforecast` должен выводится результат в формате json.
 
-**Замечание**: при использовании vscode можно поставить расширение `RestClient`, что дает возможность тестировать API путем использования файлов с расширением `.http`. В Visual Studio и Rider файлы http работают по умолчанию.
+<img alt="image" src="https://github.com/user-attachments/assets/57ab9caf-3f94-4903-a954-4a312cbd1759" />
 
 **Примечание**: номер порта может быть другим.
 
-- добавьте в решение файл `readme.md`
+- добавьте в решение файл `README.md`. В нем напишите заголовком первого уровня: `SampleApp - приложение для обмена сообщениями`
 
-- инициализируйте в корне проекта git командой: `git init`
-
+- откройте новое окно терминала и инициализируйте в корне проекта git командой: `git init`
+- найдите файл .gitconfig и напишите в name - фамилию и имя, в email - сетевое имя @git.scc
 - добавьте все изменения: `git add -A`
-
-- фиксация изменений: `git commit -m "Создание проекта API"`:
-
-- от мастер-ветки создать ветку `git switch -c sprint1_user_crud` и перейти в нее `git switch sprint1_user_crud`. Далее работа будет вестись в этой ветке. Чтобы просмотреть все ветки в проекте применяется команда `git branch`.
-
+- фиксация изменений в ветке master: `git commit -m "Создание проекта API"`
+- создайте на сервере gogs удаленный репозиторий `git remote add origin <link>`
+- выполните `git push origin master`
 
 # Разработка домена приложения. Модель пользователя
 
-Создайте в проекте ```SampleApp.API``` папку ```Entities```, в которой создайте класс **User**
+ - создайте новую ветку от мастер-ветки: git switch -c sprint1
+Примечание: чтобы просмотреть все ветки в текущем репозитории используйте команду `git branch`. Команда `git branch -a` показывает все ветки.
+
+- cоздайте в проекте ```SampleApp.API``` папку ```Entities```, в которой создайте класс **User**
+
 **Замечание**: вместо класса для небольших моделей можно использовать `record`.
+
+**Примечание**: используйте сочетание клавиш Shift + Alt + F для форматирования кода
+
 
 ```Csharp
 public class User{
@@ -83,7 +86,7 @@ public interface IUserRepository
 }
 ```
 
-- асинхронная версия c UserRequestOption
+- асинхронная версия c UserRequestOption (опционально)
 
 ```Csharp
 public interface IUserRepository
@@ -108,7 +111,6 @@ public class UsersMemoryRepository : IUserRepository
   
     public User CreateUser(User user)
     {
-        user.Id = 1;
         Users.Add(user);
         return user;
     }
@@ -146,13 +148,13 @@ public class UsersMemoryRepository : IUserRepository
 }
 ```
 
-**Примечание**: очистите папку ```Controllers``` от файла `WeatherForecastController` и файл модели `WeatherForecast`. 
+**Примечание**: очистите папку ```Controllers``` от файла `WeatherForecastController` и файл модели `WeatherForecast`. Также удалите файл с расширением .http и appsettings.Development.json.
 
 # Создание UsersController для управления пользователями
 
 ```Csharp
 [ApiController]
-[Route("[controller]")]
+[Route("api/[controller]")]
 public class UsersController : ControllerBase
 {
     private readonly IUserRepository _repo;
@@ -190,32 +192,82 @@ public class UsersController : ControllerBase
 }
 ```
 
-- запустите API: ```dotnet run --project SampleApp.API``` и в средстве Swagger по адресу ```http://localhost:[port]/swagger/index.html``` попробуйте выполнить конечную точку для получения всех пользователей.
+
 
 **Замечание**: для .net9 по умолчанию swagger отсутствует, поэтому надо его подключить c помощью пакета `Swashbuckle.AspNetCore`:
 `dotnet add package Swashbuckle.AspNetCore`
 
-- настроить swagger в `Program.cs`:
+- после установки пакета проверь файл .csproj, также удалите пакет с OpenAPI
+
+```csproj
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
+  </ItemGroup>
+
+</Project>
+
+```
+
+
+## Настройка Swagger
+
+- откройте Program.cs и оставьте следующее содержимое:
 
 ```Csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+
+var app = builder.Build();
+app.MapControllers();
+app.Run();
+
+```
+
+- подключите swagger
+
+```Csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
-//...
+
 var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
+app.MapControllers();
+app.Run();
+
 ```
 
-На текущем моменте при запуске приложения вы можете получить ошибку:
+- запустите API: `dotnet run` и в средстве Swagger по адресу `http://localhost:[port]/swagger/index.html` попробуйте выполнить конечную точку для получения всех пользователей.
+
+<img alt="image" src="https://github.com/user-attachments/assets/9c3df6ae-040c-43b2-bcf1-fd51defa80e3" />
+
+
+- выполните конечную точку получения всех пользователей `GET /api/Users`
+
+- на текущем моменте при запуске приложения вы можете получить ошибку:
 
 ```
 Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' while attempting to activate 'SampleApp.API.Controllers.UsersController'.
 ```
 
-Эта ошибка говорит о том, что контроллеру в контрукторе требуется реализация интерфейса ```IUserRepository```, которую мы будем получать из контейнера внедрения зависимостей (DI).
+<img width="1366" height="721" alt="image" src="https://github.com/user-attachments/assets/22dac565-98fc-4d70-85f7-423f8ebedae8" />
+
+
+Эта ошибка говорит о том, что контроллеру в конcтрукторе требуется реализация интерфейса `IUserRepository`, которую мы будем получать из контейнера внедрения зависимостей (DI).
+
 
 # Контейнер внедрения зависимостей (Dependency Injection)
 
-Контроллер ```UsersController``` запрашивает в своем конструкторе 
+Контроллер `UsersController` запрашивает в своем конструкторе 
 
 ```Csharp
     private readonly IUserRepository _repo;
@@ -225,14 +277,16 @@ Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' wh
     }
 ```
 
-реализацию интерфейса ```IUserRepository```, который ему должен предоставить DI (Dependency Injection) - контейнер внедрения зависимости встроенный во фреймворк ASP Core. Для этого надо зарегистрировать сервис в коллекции сервиcов в проекте API.
+реализацию интерфейса `IUserRepository`, который ему должен предоставить DI (Dependency Injection) - контейнер внедрения зависимости встроенный во фреймворк ASP Core. Для этого надо зарегистрировать сервис в коллекции сервиcов в проекте API.
 
 Program.cs
 ```Csharp
 builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();
 ```
 
-- запустите проект и проверьте все конечные точки по пути ```http://localhost:[port]/swagger/index.html```
+- запустите проект и проверьте все конечные точки по пути `http://localhost:[port]/swagger/index.html`
+
+<img  alt="image" src="https://github.com/user-attachments/assets/0ed347d7-5f9a-44d4-be6c-53529dc7c756" />
 
 
 # Валидация
@@ -242,19 +296,21 @@ builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();
 Установите пакет ```FluentValidation```:
 
 ```
-dotnet add .\SampleApp.API\ package FluentValidation
+dotnet add package FluentValidation
 ```
 
 Создайте в папке ```Validations``` новый класс.
 
 ```Csharp
-    public class FluentValidator : AbstractValidator<User>
+    public class UserValidator : AbstractValidator<User>
     {
-        public FluentValidator()
+        public UserValidator()
         {
-            RuleFor(u => u.Name).Must(StartsWithCapitalLetter).WithMessage("Имя пользователя должно начинаться с заглавной буквы");
+            RuleFor(u => u.Name)
+                .Must(StartsWithCapitalLetter)
+                .WithMessage("Имя пользователя должно начинаться с заглавной буквы");
         }
-        
+
         private bool StartsWithCapitalLetter(string username)
         {
             return char.IsUpper(username[0]);
@@ -266,7 +322,7 @@ dotnet add .\SampleApp.API\ package FluentValidation
 
 
 ```Csharp
-        var validator = new FluentValidator();
+        var validator = new UserValidator();
         var result = validator.Validate(user);
         if(!result.IsValid){
             throw new Exception($"{result.Errors.First().ErrorMessage}");
@@ -303,23 +359,21 @@ Content-Type:  application/json
 }
 ```
 
-Проверка запросов осуществляется с помощью VS Code.
-
 **Задание 1**: проверьте валидацию при отправке POST запроса на создания пользователя во всех средствах тестирования API
 
 **Задание 2**: Создайте модель ```Role```, а также интерфейс, репозиторий, контроллер, валидации.
 
-**Commit**: "Создание RolesController"
+**Commit**: "Создание RestAPI контроллера для пользователей и ролей"
 
 **Задание 3**: при запросе post на создание нового ресурса обычно принято отвечать кодом ```201```. Примените метод ```Created``` для возврата ответа типа ```ActionResult```
 
 **Commit**: Реализация статус-кода 201 в методе контроллера для создания пользователя
 
-# Перенос изменений ветки `sprint1_user_crud` в `master`
+# Перенос изменений ветки `sprint1` в `master`
 
-- зафиксируйте `sprint1` c сообщением "Выполнен sprint1_user_crud"
+- проверьте `git status`
 - перейдите в `master`
-- выполните команду `git rebase sprint1_user_crud`
+- выполните команду `git rebase sprint1`
 
 
 

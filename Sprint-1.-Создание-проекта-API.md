@@ -259,7 +259,7 @@ app.Run();
 Unable to resolve service for type 'SampleApp.API.Interfaces.IUserRepository' while attempting to activate 'SampleApp.API.Controllers.UsersController'.
 ```
 
-<img width="1366" height="721" alt="image" src="https://github.com/user-attachments/assets/22dac565-98fc-4d70-85f7-423f8ebedae8" />
+<img alt="image" src="https://github.com/user-attachments/assets/22dac565-98fc-4d70-85f7-423f8ebedae8" />
 
 
 Эта ошибка говорит о том, что контроллеру в конcтрукторе требуется реализация интерфейса `IUserRepository`, которую мы будем получать из контейнера внедрения зависимостей (DI).

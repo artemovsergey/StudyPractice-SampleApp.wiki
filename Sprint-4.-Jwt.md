@@ -187,6 +187,16 @@ public class TokenController : ControllerBase
 
 <img alt="image" src="https://github.com/user-attachments/assets/667def9f-b6a7-4311-9ca5-accdc474aa42" />
 
+- отправьте запрос с jwt токеном в запросе с помощью Swagger
+
+<img alt="image" src="https://github.com/user-attachments/assets/6c10fc38-db2d-42ab-a7b8-8062bf179572" />
+
+- введите в поле значение `Bearer token` 
+
+<img alt="image" src="https://github.com/user-attachments/assets/ba964aef-c6a0-4471-bda3-384db2247611" />
+
+
+
 **Задание**: протестируйте конечную точку создания пользователя в jwt-аутентификацией в Postman и Swagger
 
 <img alt="image" src="https://github.com/user-attachments/assets/6bf70a3d-364b-48f6-bde4-fd6290be290e" />

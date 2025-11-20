@@ -3,7 +3,7 @@
 
 # Создание проекта Angular
 
-- создайте проект новый проект Angular с помощью команды `ng new SampleApp.Angular --skip-tests --standalone`
+- создайте новый проект Angular с помощью команды `ng new SampleApp.Angular --skip-tests --standalone`
 - при создании проекта надо выбрать конфигурации: SCSS, No, y, None
 
 # Обзор архитектуры приложения Angular

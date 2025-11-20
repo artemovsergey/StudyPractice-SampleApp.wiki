@@ -1,6 +1,6 @@
 
-- проверьте состояние git status
-- создайте новую ветку sprint3 и перейдите в нее
+- проверьте состояние `git status`
+- создайте новую ветку `sprint3` и перейдите в нее
 
 # Наследование: базовая модель
 
@@ -51,31 +51,6 @@ public class User : Base
 - Visual Studio
 - через файл `csproj`
 
-В результате добавления пакетов в `SampleApp.API.csproj` будет выглядеть следующим образом:
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk.Web">
-
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="FluentValidation" Version="11.11.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.1" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.3" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
-  </ItemGroup>
-
-</Project>
-```
-
 Далее, создайте папку `Data` и добавьте класс `SampleAppContext`. Это класс будет конфигурировать отображение моделей данных на таблицы в базе данных.
 
 ```Csharp
@@ -91,7 +66,7 @@ public class SampleAppContext : DbContext
 }
 ```
 
-**Замечание**: для внесения строки подключения прямо в класс контекста можно применить метод:
+**Замечание**: для внесения строки подключения прямо в класс контекста можно применить метод (опция):
 
 ```Csharp
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -114,13 +89,15 @@ public class SampleAppContext : DbContext
   }
 ```
 
-# Учебные данные PostgreSQL
+# Учебные данные PostgreSQL в колледже (от 01ip215 до 15ip215)
 
 - Host: 192.168.4.90
 - Port: 5432
 - Database: 01ip215
 - Username: 01ip215
 - Password: 01ip215 
+
+- проверьте подключение в базе данныз PostgreSQL через Dbeaver
 
 # Настройка контейнера для контекста базы данных
 
@@ -178,33 +155,54 @@ builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configu
 ```Csharp
 public class UsersRepository : IUserRepository
 {
-    private readonly SampleAppContext db;
-    public UserRepository(SampleAppContext db)
+    private readonly SampleAppContext _db;
+
+    public UsersRepository(SampleAppContext db)
     {
-        db = db;
+        _db = db;
     }
 
     public List<User> GetUsers()
     {
-        return db.Users.ToList();
+        return _db.Users.ToList();
     }
 
     public User CreateUser(User user)
     {
-       try
-       {
-         db.Add(user);
-         db.SaveChanges();
-         return user;
-       }
-       catch(SqlTypeException ex)
-       {
-         throw new SqlTypeException($"Ошибка SQL: {ex.Message}");
-       }
-       catch (Exception ex)
-       {
-         throw new Exception($"Ошибка: {ex.Message}");
-       }
+        try
+        {
+            _db.Add(user);
+            _db.SaveChanges();
+            return user;
+        }
+        catch (SqlTypeException ex)
+        {
+            throw new SqlTypeException($"Ошибка SQL: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            throw new Exception($"Ошибка: {ex.Message}");
+        }
+    }
+
+    List<User> IUserRepository.GetUsers()
+    {
+        throw new NotImplementedException();
+    }
+
+    public User EditUser(User user, int id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool DeleteUser(int id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public User FindUserById(int id)
+    {
+        throw new NotImplementedException();
     }
 
     // another methods interface without implementation
@@ -226,7 +224,7 @@ public class UserDto
 }
 ```
 
-**Замечание**: Эквивалентом и краткой записью для класса со свойствами является тип `record`:
+**Замечание**: Эквивалентом и краткой записью для класса со свойствами является тип `record`(опция):
 
 ```Csharp
 public record UserRecordDto {
@@ -235,7 +233,7 @@ public record UserRecordDto {
 };
 ```
 
-- объект hmac заведите из приватного свойства в контроллере `private HMACSHA256 hmac = new HMACSHA256();`
+- в `UsersController` заведите объект hmac заведите из приватного свойства в контроллере `private HMACSHA256 hmac = new HMACSHA256()`
 - в методе создания пользователя в `UsersController` замените входную модель `User user` на `UserDto userDto`
 - потом новый объект `user` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login
 - замените в валидаторе Name на Login
@@ -358,12 +356,7 @@ Cуществует обратное проектирование - по гот�
         }
 ```
 
-**Задание 1**: создайте базовый API контроллер.
-
-**Задание 2**: можно создать реализацию репозитория пользователей, который будет работать с базой данных SQL Server. Для SQLServer примените пакет `Microsoft.EntityFrameworkCore.SqlServer`.
-
-
-# Rebase sprint3 в master
+# Commit
 
 - зафиксируйте sprint3
 - перейдите в master

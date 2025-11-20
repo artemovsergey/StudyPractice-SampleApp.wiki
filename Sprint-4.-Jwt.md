@@ -1,10 +1,8 @@
-# Sprint 4. JWT. Реализация сервиса
-
 - проверьте фиксацию изменений в master
-- создайте ветку sprint4
+- создайте ветку `sprint4`
 
 
-- создайте интерфейс
+- в проекте API создайте интерфейс `ITokenService`
 
 ```Csharp
     public interface ITokenService
@@ -16,13 +14,13 @@
 - установите пакет ```Microsoft.IdentityModel.Tokens``` и ```System.IdentityModel.Tokens.Jwt```: 
 
 ```xml
-<PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.3.1" />
-<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.1"/>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.15.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.15.0" />
+  </ItemGroup>
 ```
 
-
-
-- реализуйте сервис для генерации jwt - токена в папке ```Services```.
+- реализуйте сервис `TokenService` для генерации jwt - токена в папке ```Services```.
 
 ```Csharp
 public class TokenService : ITokenService
@@ -60,23 +58,22 @@ public class TokenService : ITokenService
 
 appsettings.json
 ```json
-...
 "TokenPublicKey":"tokentokentokentokentokentokentokentokentokentokentokentokentokentoken"
-...
 ```
 
 # Изменение модели данных User
 
 - в модель `User` добавьте новое свойство `public string Token {get; set;}`.
 - создайте миграцию и примените для обновления базы данных.
-- зарегистрируйте в контейнер DI сервис `TokenService`.
+- зарегистрируйте в контейнер DI сервис `TokenService` c областью видимости `Scoped`.
 - внедрите объект `ITokenService` в конструктор `UsersController`.
 - примените метод генерации токена из сервиса к полю `Token` у пользователя.
-- проверьте конечную точку создания пользователя: у пользователя должны быть хэши паролей и токен
+- проверьте конечную точку создания пользователя: у пользователя токен
 - обновите ```SeedsController```, чтобы он создавал пользователей с токенами
 
-# Middleware
-- установите пакет `Microsoft.AspNetCore.Authentication.JwtBearer`
+# Authentication
+
+- установите пакет `Microsoft.AspNetCore.Authentication.JwtBearer -v 9.0.0`
 
 # Провека пакетов для Swagger
 
@@ -264,8 +261,6 @@ builder.Services.AddJwtServices(builder.Configuration);
   }
 ```
 
-**Задание**: протестируйте jwt-аутентификацию c помошью http-request.
-
 **Замечание**: быстрое генерирование jwt
 ```
 dotnet user-jwts create
@@ -273,8 +268,9 @@ dotnet user-jwts create
 Для продакшена используйте ручную генерацию через `System.IdentityModel.Tokens.Jwt`.
 
 
-# Rebase sprint4 в master
+# Commit
 
-- зафиксируйте sprint4
-- перейдите в master
-- выполните команду git rebase sprint4
+- git add -A
+- git commit - m "Выполнен sprint4"
+- git switch master
+- git rebase sprint4

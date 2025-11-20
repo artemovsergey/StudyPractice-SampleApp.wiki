@@ -11,14 +11,16 @@
 - создайте новый терминал и назовите его `angular`
 - перейдите в проект SampleApp.Angular и проверьте работоспособность сервера командой `ng serve -o`. Приложение откроется по `http://localhost:4200`
 
-**Замечание**: при первом запуске не отправлять данные по статистике
+**Замечание**: при первом запуске не отправлять данные по статистике: No
+
+<img  alt="image" src="https://github.com/user-attachments/assets/e6ce286d-f6a7-49f4-8509-92f0fed068e8" />
 
 # Создание окружения
 
 - создайте новый терминал и назовите его `ng`
 - выполните команду `ng cache clean`
 - выполните команду `ng update`
-- выполните создание окружения: `ng g environments`
+- выполните команду для создания окружения: `ng g environments`
 
 - добавьте базовый адрес бекенда в `environment.development.ts`:
 
@@ -67,7 +69,7 @@ export interface BaseRepository<T> {
 }
 ```
 
-- создайте интерфейс для пользователей user.repository.ts
+- создайте интерфейс для пользователей `user.repository.ts`
 
 ```ts
 export interface UserRepository extends BaseRepository<User>{
@@ -87,9 +89,6 @@ export interface UserRepository extends BaseRepository<User>{
   providedIn: 'root'
 })
 export class UsersService {
-  
-  constructor() { }
-
 }
 ```
 
@@ -240,16 +239,21 @@ builder.Services.AddCors();
 app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader());
 ```
 
+**Примечание**: установите расширение для браузера Chrome - Angular Dev, в консоли браузера появится новый функционал
+
+<img  alt="image" src="https://github.com/user-attachments/assets/4d4a0e96-1abc-4729-9c07-f7bf19c958bd" />
+
+
 # Установка пакета Angular Material
 
 - Выполните установку пакета командой `ng add @angular/material`.
-- При установке вас попросят выбрать тему, типографию и анимацию. 
+- При установке вас попросят выбрать тему. 
 - Выберите тему: Azure/Blue
 
 
 # Вывод пользователей в виде таблицы 
 
-В шаблоне компонента `home` применяются элементы из библиотеки пользовательского интерфейса `Angular Material`. Для отображения таблицы нужно импортировать модель `MatTableModule`,
+В шаблоне компонента `home` применяются элементы из библиотеки пользовательского интерфейса `Angular Material`. Для отображения таблицы нужно импортировать модуль`MatTableModule`,
 
 ```ts
 import {MatTableModule} from '@angular/material/table';
@@ -283,7 +287,6 @@ home.component.html
 
 - перезагрузите сервер
 
-
 # Настройка https сертификата для localhost (опция)
 
 ## Создание центра сертификации
@@ -315,7 +318,6 @@ openssl req -x509 -newkey rsa:4096 -days 365 -nodes -keyout root_ca.key -out roo
 openssl genrsa -out localhost.key 2048
 ```
 На выходе генерируются `localhost.key`
-
 
 ## Создание запроc на подписывание ключа к центру сертификации
 
@@ -429,7 +431,7 @@ https://dzen.ru/a/ZQ4nAsQZ6GkuFw7_
 
 - Запуск API на https. 
 
-`dotnet watch run --project .\SampleApp.API\ --launch-profile "https"`
+`dotnet watch run --launch-profile "https"`
 
 - Теперь надо настроить переменные окружения Angular:
 
@@ -466,6 +468,7 @@ export const environment = {
 ```
 
 - запустите Angular приложение в режиме production `ng serve --configuration=production`. Теперь и бекенд и фронтенд работают на https. Проверьте работу в браузере. Убедитесь, что фронтенд получает данные с https сервера API.
+
 
 # Commit 
 

@@ -78,6 +78,17 @@ appsettings.json
 # Middleware
 - установите пакет `Microsoft.AspNetCore.Authentication.JwtBearer`
 
+# Провека пакетов для Swagger
+
+SampleApp.API.csproj
+```
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.0" />
+  </ItemGroup>
+```
+
 Program.cs
 ```Csharp
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

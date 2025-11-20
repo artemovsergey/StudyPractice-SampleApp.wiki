@@ -185,7 +185,12 @@ public class TokenController : ControllerBase
     }
 ```
 
+<img alt="image" src="https://github.com/user-attachments/assets/667def9f-b6a7-4311-9ca5-accdc474aa42" />
+
 **Задание**: протестируйте конечную точку создания пользователя в jwt-аутентификацией в Postman и Swagger
+
+<img alt="image" src="https://github.com/user-attachments/assets/6bf70a3d-364b-48f6-bde4-fd6290be290e" />
+
 
 
 # Extensions. Методы расширения

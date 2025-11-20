@@ -308,6 +308,9 @@ var user  = new User(){
     }
 ```
 
+<img alt="image" src="https://github.com/user-attachments/assets/52a70d7a-de27-4bb5-ae8b-6d2ca399f174" />
+
+
 
 # EF Configuration (option)
 

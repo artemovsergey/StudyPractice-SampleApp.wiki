@@ -3,30 +3,28 @@
 
 # Создание проекта Angular
 
-- установите инструмент командной строки Angular `npm install -g @angular/cli@latest`
-
-- создайте проект новый проект Angular с помощью команды `ng new SampleApp.Angular --skip-tests`
-
-- при создании проекта надо выбрать конфигурации.
-
-**Примечание**: по умолчанию выбор по большой букве (Y/y)
-
+- создайте проект новый проект Angular с помощью команды `ng new SampleApp.Angular --skip-tests --standalone`
+- при создании проекта надо выбрать конфигурации: SCSS, No, y, None
 
 # Обзор архитектуры приложения Angular
 
-- перейдите в проект с Angular и проверьте работоспособность сервера командой `ng serve -o` по адресу `http://localhost:4200`
+- создайте новый терминал и назовите его `angular`
+- перейдите в проект SampleApp.Angular и проверьте работоспособность сервера командой `ng serve -o`. Приложение откроется по `http://localhost:4200`
 
 **Замечание**: при первом запуске не отправлять данные по статистике
 
 # Создание окружения
 
-`ng g environments`
+- создайте новый терминал и назовите его `ng`
+- выполните команду `ng cache clean`
+- выполните команду `ng update`
+- выполните создание окружения: `ng g environments`
 
 - добавьте базовый адрес бекенда в `environment.development.ts`:
 
 ```ts
 export const environment = {
-    api: "http://localhost:5137/api"
+    api: "http://localhost:[port]/api"
 };
 ```
 
@@ -34,15 +32,11 @@ export const environment = {
 
 - в папке `src` создайте папку `models`, в которой создайте файл `user.entity.ts`
 
-- базовая модель
+- базовая модель и модель пользователя
 ```ts
 export interface Base{
     id: number
 }
-```
-- модель пользователя
-```ts
-import { Base } from "./base.entity";
 
 export default interface User extends Base {
     name: string;
@@ -73,12 +67,10 @@ export interface BaseRepository<T> {
 }
 ```
 
-- создайте интерфейс для пользователей IUserRepository
-```ts
-import User from "../models/user.entity";
-import { BaseRepository } from "./base.repository";
+- создайте интерфейс для пользователей user.repository.ts
 
-export interface IUserRepository extends BaseRepository<User>{
+```ts
+export interface UserRepository extends BaseRepository<User>{
 
 }
 ```
@@ -86,7 +78,7 @@ export interface IUserRepository extends BaseRepository<User>{
 
 # Сервисы
 
-- в папке `src` создайте папку `services` и выполните команду `ng g s ../services/users`
+- в папке `src` создайте папку `services` и выполните команду `ng g s ../services/users --type service`
 
 В результате сгенерируется файл сервиса.
 
@@ -144,11 +136,7 @@ export class UsersService implements UserRepository {
 # Создание компонента Home
 
 - создайте новый компонент `home` командой `ng g c home`. 
-
-
-# Рендеринг компонента в главном компоненте
-
-В компоненте `app` импортируйте компонент `home`
+- в компоненте `app` импортируйте компонент `home`
 
 ```ts
 import { Component } from '@angular/core';
@@ -166,7 +154,7 @@ export class AppComponent {
 }
 ```
 
-Важно: при создании компонента через `ng g c` в зависимости от версии инструмента командной строки компоненты могут не содержать параметр автономности ```standalone: true,```. Убедитесь, что все компоненты содержат такой параметр.
+**Важно**: при создании компонента через `ng g c` в зависимости от версии инструмента командной строки компоненты могут не содержать параметр автономности ```standalone: true,```. Убедитесь, что все компоненты содержат такой параметр.
 
 В шаблоне компонента (app.component.html) `app` подключите новый компонент `home`. Полностью удалите все, что там было.
 
@@ -184,49 +172,39 @@ app.component.html
 
 app.config.ts
 ```ts
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
-
 export const appConfig: ApplicationConfig = {
   providers: [
-
-            ...
-            provideHttpClient(withInterceptorsFromDi())
-            ...
-
-            ]
+    provideBrowserGlobalErrorListeners(),
+    provideZonelessChangeDetection(),
+    provideRouter(routes),
+    provideHttpClient(withInterceptorsFromDi())
+  ]
 };
 ```
 
-# Observable. Подписка на запрос
-
+# Observable
 
 Сделайте запрос к коллекции пользователей из API в компоненте `home`;
 
 home.component.ts
 ```ts
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
-import  User from '../../models/user'
-import { UsersLocalService } from '../../services/userslocal.service';
-
 @Component({
   selector: 'app-home',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+  templateUrl: './home.html',
+  styleUrl: './home.scss'
 })
 
 
-export class HomeComponent implements OnInit {
+export class Home implements OnInit {
 
-  users: User[] = []
+  users = signal<User[]>([])
   usersService = inject(UsersService)
 
   ngOnInit() {
     this.usersService.getAll().subscribe({
-      next: (v) => this.users = v,
+      next: (v) => this.users.set(v),
       error: (e) => console.error(e),
       complete: () => console.info('complete') 
   })
@@ -238,20 +216,8 @@ export class HomeComponent implements OnInit {
 
 - в шаблоне компонента `home` поместите следующий код:
 
-Директива `*ngFor` - это директива, которая является простым циклом for. Для включения этой функциональности надо импортировать в компонент ```home``` модуль `CommonModule` в секцию imports.
-
-```html
-<h3> Пользователи </h3>
-
-<ul *ngFor="let user of users">
-    <li> {{user.name}}</li>
-</ul>
 ```
-
-**Замечание**: в новых версиях Angular управление потоком выполняется с помощью функций
-
-```
-@for (u of users; track $index) {
+@for (u of users(); track $index) {
     <ul>
         <li> {{u.name}}</li>
     </ul>
@@ -276,7 +242,9 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader());
 
 # Установка пакета Angular Material
 
-Выполните установку пакета командой `ng add @angular/material`. При установке вас попросят выбрать тему, типографию и анимацию. На все вопросы ответьте утвердительно.
+- Выполните установку пакета командой `ng add @angular/material`.
+- При установке вас попросят выбрать тему, типографию и анимацию. 
+- Выберите тему: Azure/Blue
 
 
 # Вывод пользователей в виде таблицы 
@@ -295,9 +263,9 @@ displayedColumns: string[] = ['id', 'name'];
 
 home.component.html
 ```html
-<h1> {{title}}</h1>
+<h1> Пользователи </h1>
 
-<table mat-table [dataSource]="users" class="mat-elevation-z8">
+<table mat-table [dataSource]="users()" class="mat-elevation-z8">
   <ng-container matColumnDef="id">
     <th mat-header-cell *matHeaderCellDef> Id </th>
     <td mat-cell *matCellDef="let element"> {{element.id}} </td>
@@ -341,7 +309,7 @@ openssl req -x509 -newkey rsa:4096 -days 365 -nodes -keyout root_ca.key -out roo
 На выходе генерируются два файла: `root_ca.key` и `root_ca.crt`
 
 
-# Генерация приватного ключа
+## Генерация приватного ключа
 
 ```
 openssl genrsa -out localhost.key 2048
@@ -349,14 +317,14 @@ openssl genrsa -out localhost.key 2048
 На выходе генерируются `localhost.key`
 
 
-# Создание запроc на подписывание ключа к центру сертификации
+## Создание запроc на подписывание ключа к центру сертификации
 
 ```
 openssl req -new -key localhost.key -out localhost.csr -config openssl.conf
 ```
 На выходе генерируются `localhost.csr`
 
-# Подпись запроса нашим центром сертификации 
+## Подпись запроса нашим центром сертификации 
 
 - создайте файл `localhost.ext`
 
@@ -373,7 +341,7 @@ IP.2= {id}
 **Замечание**: вместо {ip} подставьте ip вашего компьютера
 
 
-- выполните команду
+- выполните команду (это одна команда)
 
 openssl x509 -req \
 -CA root_ca.crt \
@@ -499,8 +467,9 @@ export const environment = {
 
 - запустите Angular приложение в режиме production `ng serve --configuration=production`. Теперь и бекенд и фронтенд работают на https. Проверьте работу в браузере. Убедитесь, что фронтенд получает данные с https сервера API.
 
-# Rebase sprint2_angular_getusers в master
+# Commit 
 
-- зафиксируйте `sprint2_angular_getusers`
-- перейдите в master (возможно, добавьте в gitignore `.angular` в проекте Angular)
-- выполните команду git rebase `sprint2_angular_getusers`
+- git add -A
+- git commit -m "Выполнен sprint2"
+- git switch master
+- git rebase sprint2

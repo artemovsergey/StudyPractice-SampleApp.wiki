@@ -1,27 +1,16 @@
-# Sprint 5 Register and Authentication in Angular
+- git status
+- git switch -c sprint5
 
-# Регистрация пользователя
+# Компоненты Header и Users
 
-- создайте компоненты ```header``` и ```users```. Для этого выполните команды: 
+- создайте компоненты `header` и `users`. Для этого выполните команды: 
 
 ```
 ng g c header
 ng g c users
 ```
 
-# Провайдер роутера
-
-- проверьте конфигурацию для роутера
-
-app.config.ts
-```ts
-import { provideRouter } from '@angular/router';
-import { routes } from './app.routes';
-```
-
-- в коллекцию ```providers``` внесите новый элемент ```provideRouter(routes)```
-
-# Роутинг
+# Настройка маршрутизации
 
 app.routes.ts
 ```ts
@@ -33,18 +22,16 @@ export const routes: Routes = [
 ];
 ```
 
-# Компонент router-outlet
-
-- в шаблоне ``app`` внесите изменения. Также импортируйте компонент ```header``` в шаблон ```app.component.html```.
+- в шаблоне `app` внесите изменения. Также импортируйте компонент `header` в шаблон `app.html`.
 
 ```html
 <app-header/>
 <router-outlet/>
 ```
 
-# Тема для Angular Material
+# Настройка темы Angular Material
 
-в ```angular.json``` в разделе ```styles``` подключите предустановленную тему:
+в `angular.json` в разделе `styles` подключите предустановленную тему:
 
 ```json
 "styles": [
@@ -55,15 +42,13 @@ export const routes: Routes = [
 
 ## Material Icons
 
-- установка пакета для локальной разработки
+- установка пакета для локальной разработки `npm install material-design-icons-iconfont`
+- подключение пакета в `styles.scss`.
 
-- ```npm install material-design-icons-iconfont```
+`@import '../node_modules/material-design-icons-iconfont/dist/material-design-icons.css';`
 
-- подключение пакета в ```styles.scss```.
+**Замечание**: поместите @import после @use
 
-```@import '../node_modules/material-design-icons-iconfont/dist/material-design-icons.css';```
-
-# Создание компонента header
 
 - подключите в компоненте ```header``` модули:
 
@@ -71,7 +56,7 @@ export const routes: Routes = [
 imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 ```
 
-- в шаблоне компонента
+- в шаблоне компонента header
 
 ```html
 <mat-toolbar color="primary">
@@ -103,7 +88,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 
 **Задание**: перенесите функционал вывода списка пользователей из компонента ```home``` в компонент ```users```. В компоненете ```home``` в шаблоне оставьте только приветствие пользователя.
 
-# Создание компонента auth
+# Создание компонента Auth
 
 - создайте компонент auth
 - в шаблоне компонента ```auth``` создайте форму:

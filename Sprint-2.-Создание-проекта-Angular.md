@@ -285,7 +285,8 @@ home.component.html
 </table>
 ```
 
-- перезагрузите сервер
+<img alt="image" src="https://github.com/user-attachments/assets/0e4886dc-a58d-4677-afdf-1883152eb045" />
+
 
 # Настройка https сертификата для localhost (опция)
 

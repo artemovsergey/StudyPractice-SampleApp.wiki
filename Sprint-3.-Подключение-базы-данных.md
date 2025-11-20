@@ -1,6 +1,5 @@
-# Sprint 3 Подключение базы данных
 
-- зафиксируйте изменения в master
+- проверьте состояние git status
 - создайте новую ветку sprint3 и перейдите в нее
 
 # Наследование: базовая модель
@@ -32,7 +31,7 @@ public class User : Base
 Для этого надо установить пакеты относительно версии .NET, на которой создан проект, следующим способом:
 
 - пакет Microsoft.EntityFrameworkCore
-  `dotnet add .\SampleApp.API\ package Microsoft.EntityFrameworkCore -v 9.0.0`
+  `dotnet add package Microsoft.EntityFrameworkCore -v 9.0.0`
 
 для миграций
 
@@ -115,28 +114,35 @@ public class SampleAppContext : DbContext
   }
 ```
 
+# Учебные данные PostgreSQL
+
+- Host: 192.168.4.90
+- Port: 5432
+- Database: 01ip215
+- Username: 01ip215
+- Password: 01ip215 
+
 # Настройка контейнера для контекста базы данных
 
 Program.cs
 
 ```Csharp
-builder.Services.AddDbContext<SampleAppContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("SQLite")));
-//builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configuration["ConnectionStrings:PostgreSQL"]));
+builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configuration["ConnectionStrings:PostgreSQL"]));
 ```
 
 # Миграции
 
-В рабочей директории создайте первую миграцию.
+В проекте API создайте первую миграцию.
 
-`dotnet ef migrations add Initial -s SampleApp.API -p SampleApp.API`
+`dotnet-ef migrations add Init`
 
 Далее, выполните эту миграцию. То есть EF создаст реальные таблицы в базе данных PostgreSQL на основе классов моделей данных указанных в контексте базы данных `SampleAppContext`.
 
-`dotnet ef database update -s SampleApp.API -p SampleApp.API`
+`dotnet-ef database update`
 
 > **Замечание**: опция `-s` - это стартовый проект, опция `-p` - это текущий проект. Либо, можно зайти в проект `SampleApp.API` явно и не прописывать данные параметры. Также при создании и выполнении миграции сборка решения должна происходить успешно.
 
-> **Замечание**: если база данных уже существует, то удалите базу данных `dotnet ef database drop -s SampleApp.API -p SampleApp.API`,а затем примените миграцию
+> **Замечание**: если база данных уже существует, то удалите базу данных `dotnet ef database drop`,а затем примените миграцию
 
 > **Замечание**:
 
@@ -229,9 +235,11 @@ public record UserRecordDto {
 };
 ```
 
-- в методе создания пользователя в ```UsersController``` замените входную модель ```User user``` на ```UserDto userDto```
-
-- сформируйте из userDto объект user в этом же методе.
+- объект hmac заведите из приватного свойства в контроллере `private HMACSHA256 hmac = new HMACSHA256();`
+- в методе создания пользователя в `UsersController` замените входную модель `User user` на `UserDto userDto`
+- потом новый объект `user` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login
+- замените в валидаторе Name на Login
+- сформируйте из userDto объект user в методе контроллера создания пользователя.
 
 ```Csharp
 var user  = new User(){
@@ -242,12 +250,9 @@ var user  = new User(){
 };
 ```
 
-> Объект hmac заведите из приватного свойства в контроллере ```private HMACSHA256 hmac = new HMACSHA256();```
+- в Program.cs замените `builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();` на `builder.Services.AddScoped<IUserRepository, UsersRepository>();`
 
-- потом новый объект ```user``` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login
-
-- проверьте работу метода конттроллера по созданию пользователя. Модель ```userDto``` прийдет на вход метода контроллера ```CreateUser```, далее из этой модели будет создан объект ```user```. Потом ```user``` пройдет валидацию и попадет в метод репозитория, который сохранит его в базу данных.
-
+- проверьте работу метода конттроллера по созданию пользователя. Модель `userDto` прийдет на вход метода контроллера `CreateUser`, далее из этой модели будет создан объект `user`. Потом `user` пройдет валидацию и попадет в метод репозитория, который сохранит его в базу данных.
 
 
 # Seed Data - генерация тестовых данных
@@ -258,23 +263,23 @@ var user  = new User(){
 - создайте конструктор и внедрите в него контекст работы с базой данных ```SampleAppContext db```
 
 ```Csharp
-    [HttpGet("generate")]
-    public ActionResult SeedUsers(){
+   [HttpGet("generate")]
+    public ActionResult SeedUsers()
+    {
+        using var hmac = new HMACSHA256();
 
-        using var hmac = new HMACSHA512();
-
-        Faker<UserRecordDto> _faker = new Faker<UserRecordDto>("en")
+        Faker<UserDto> _faker = new Faker<UserDto>("en")
             .RuleFor(u => u.Login, f => GenerateLogin(f).Trim())
-            .RuleFor(u => u.Password, f => GeneratePassword(f).Trim().Replace(" ",""));
+            .RuleFor(u => u.Password, f => GeneratePassword(f).Trim().Replace(" ", ""));
 
         string GenerateLogin(Faker faker)
         {
-           return faker.Random.Word() + faker.Random.Number(3,5);
+            return faker.Random.Word() + faker.Random.Number(3, 5);
         }
 
         string GeneratePassword(Faker faker)
         {
-           return faker.Random.Word() + faker.Random.Number(3, 5);
+            return faker.Random.Word() + faker.Random.Number(3, 5);
         }
 
         var users = _faker.Generate(100).Where(u => u.Login.Length > 4 && u.Login.Length <= 10);
@@ -296,9 +301,9 @@ var user  = new User(){
             db.Users.AddRange(userToDb);
             db.SaveChanges();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
-           Console.WriteLine($"{ex.InnerException.Message}");
+            Console.WriteLine($"{ex.InnerException!.Message}");
         }
 
         return Ok(userToDb);
@@ -362,4 +367,4 @@ Cуществует обратное проектирование - по гот�
 
 - зафиксируйте sprint3
 - перейдите в master
-- выполните команду `git rebase sprint3`
+- выполните команду git rebase sprint3

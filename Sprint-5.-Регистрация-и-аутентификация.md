@@ -150,7 +150,7 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
     </button>
 ```
 
-- проверьте импорт в компоненте ```auth```: должны быть ```FormsModule, MatInputModule, MatFormFieldModule, MatIconModule```
+- проверьте импорт в компоненте ```auth```: должны быть ```FormsModule, MatInputModule, MatFormFieldModule, MatIconModule, MatButtonModule```
 
 - включить в app.config.ts провайдер анимации браузера ```provideAnimationsAsync()```
 

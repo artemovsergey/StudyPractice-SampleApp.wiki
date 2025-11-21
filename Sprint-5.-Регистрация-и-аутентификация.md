@@ -339,25 +339,24 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 - если пользователь авторизован, то надо показывать кнопку выхода и кнопку списка всех пользоватлей,а если нет, то не показывать кнопки. Примените директиву для условного рендеринга к атрибуту ```button```:
 
 ```ts
-*ngIf="authService.currentUser$ | async"
+  @if(authService.currentUser() != null){
+
+  }
 ```
 
 - в сервисе ```authService``` напишите логику метода для выхода:
 
+- использование роутера `public router = inject(Router)`;
+
 ```ts
-  logout(){
-    localStorage.removeItem("user")
-    this.currentUser$.next(null!);
+  logout() {
+    localStorage.removeItem('user');
+    this.authService.currentUser.set(null);
+    this.router.navigate(['auth']);
   }
 ```
 
-- далее метод будет выполняться на событии ```click```:
-
-```html
-(click)="authService.logout()"
-```
-
-> **Замечание**: объект ```authService``` в конструкторе должен быть ```public```, чтобы можно было применять методы сервиса в шаблоне компонента.
+- далее метод будет выполняться на событии ```click``` в методе компонента header:
 
 **Задание**: после выполения метода ```logout()``` надо перейти на компонент авторизации с помощью роутера. Настройте логику маршрутизации из сервиса ```AuthService```.
 

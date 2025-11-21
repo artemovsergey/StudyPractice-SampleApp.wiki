@@ -197,7 +197,7 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
 - создайте сервис ```auth.service.ts```:
 
 ```
-ng g s ../services/auth
+ng g s ../services/auth --type=service
 ```
 
 ```ts
@@ -207,17 +207,17 @@ ng g s ../services/auth
 export class AuthService {
 
   http = inject(HttpClient)
-  currentUser$ = new ReplaySubject<User>(1);
+  currentUser = signal<User | null>(null)
 
-  token: string = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoidXNlciIsImV4cCI6MTc2ODkzNzgyNX0.H5ELw1tzIEX_RdwZrLmEbkaDiLCukEtQWykp55U3-I0"
+  // token: string = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoidXNlciIsImV4cCI6MTc2ODkzNzgyNX0.H5ELw1tzIEX_RdwZrLmEbkaDiLCukEtQWykp55U3-I0"
 
   login(model: any){
-    return this.http.post<User>(`${environment.baseUrl}/Users/Login`, model, this.generateHeaders()).pipe(
+    return this.http.post<User>(`${environment.api}/Users/Login`, model, this.generateHeaders()).pipe(
       map((response: User) => {
         const user = response;
         if(user){
           localStorage.setItem("user",JSON.stringify(user))
-          this.currentUser$.next(user)
+          this.currentUser.set(user)
           console.log(user)
         }
         else{
@@ -229,7 +229,7 @@ export class AuthService {
 
   private generateHeaders = () => {
     return {
-      headers: new HttpHeaders({'Content-Type': 'application/json','Authorization': 'Bearer ' + this.token})
+      headers: new HttpHeaders({'Content-Type': 'application/json','Authorization': ""})
     }
   }
 

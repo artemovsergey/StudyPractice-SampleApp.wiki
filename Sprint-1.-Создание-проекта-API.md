@@ -428,29 +428,6 @@ public ActionResult CreateUser(User user)
 ### 2. Postman
 Используйте Postman для отправки HTTP запросов.
 
-### 3. Файлы .http (REST Client)
-Создайте папку `requests` и добавьте файлы для тестирования.
-
-**getusers.http**:
-```
-@api = http://localhost:5137
-GET {{api}}/Users
-```
-
-**postuser.http**:
-```
-@api = http://localhost:5137
-POST {{api}}/Users
-Content-Type: application/json
-
-{
-  "id": 1,
-  "name": "Ivan" 
-}
-```
-
-**Примечание**: Установите расширение **REST Client** для VS Code.
-
 ## Практические задания
 
 ### Задание 1: Тестирование валидации

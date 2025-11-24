@@ -129,6 +129,14 @@ dotnet new webapi -controllers -o SampleApp.API
 
 2. Инициализируйте Git в корне проекта: `git init`
 3. Настройте git config (name - фамилия и имя, email - сетевое имя @git.scc)
+
+```
+[user]
+    email = сетевое_имя@stud.scc
+    name = Фамилия Имя
+
+```
+
 4. Добавьте файлы: `git add -A`
 5. Сделайте коммит: `git commit -m "Создание проекта API"`
 6. Добавьте удаленный репозиторий: `git remote add origin <link>`

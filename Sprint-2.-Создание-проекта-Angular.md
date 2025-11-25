@@ -138,19 +138,16 @@ export class UsersService implements UserRepository {
 - в компоненте `app` импортируйте компонент `home`
 
 ```ts
-import { Component } from '@angular/core';
-import { HomeComponent } from "../components/home/home.component";
-
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [HomeComponent],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  imports: [Home],
+  templateUrl: './app.html',
+  styleUrl: './app.scss'
 })
-export class AppComponent {
-  title = 'SampleApp.Angular';
+export class App {
+  protected readonly title = signal('SampleApp.Angular');
 }
+
 ```
 
 **Важно**: при создании компонента через `ng g c` в зависимости от версии инструмента командной строки компоненты могут не содержать параметр автономности ```standalone: true,```. Убедитесь, что все компоненты содержат такой параметр.

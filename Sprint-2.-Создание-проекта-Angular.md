@@ -152,11 +152,11 @@ export class App {
 
 **Важно**: при создании компонента через `ng g c` в зависимости от версии инструмента командной строки компоненты могут не содержать параметр автономности ```standalone: true,```. Убедитесь, что все компоненты содержат такой параметр.
 
-В шаблоне компонента (app.component.html) `app` подключите новый компонент `home`. Полностью удалите все, что там было.
+В шаблоне компонента (app.html) `app` подключите новый компонент `home`. Полностью удалите все, что там было.
 
 **Примечание**. Удобно осуществлять навигацию по файлам в Visual Code не мышкой в обозревателе, а через `Ctrl + P` и поиском нужного файла.
 
-app.component.html
+app.html
 ```html
 <app-home/>
 ```
@@ -182,7 +182,7 @@ export const appConfig: ApplicationConfig = {
 
 Сделайте запрос к коллекции пользователей из API в компоненте `home`;
 
-home.component.ts
+home.ts
 ```ts
 @Component({
   selector: 'app-home',
@@ -262,7 +262,7 @@ import {MatTableModule} from '@angular/material/table';
 displayedColumns: string[] = ['id', 'name'];
 ```
 
-home.component.html
+home.html
 ```html
 <h1> Пользователи </h1>
 

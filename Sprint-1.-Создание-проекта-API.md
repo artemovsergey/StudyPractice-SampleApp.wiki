@@ -429,6 +429,52 @@ public ActionResult CreateUser(User user)
 }
 ```
 
+# Аннотации Swagger
+
+- установите пакет `Swashbuckle.AspNetCore.Annotations`
+- настройте Swagger, в поле URL и Email напишите свои данные
+
+Program.cs
+```Csharp
+builder.Services.AddSwaggerGen(c =>
+{
+    c.EnableAnnotations();
+    c.SwaggerDoc(
+        "v1",
+        new OpenApiInfo
+        {
+            Title = "SampleApp",
+            Version = "v1",
+            Description = "API для пользователей",
+            Contact = new OpenApiContact
+            {
+                Url = new Uri("http://prep.scc/~asv"),
+                Email = "asv@prep.scc",
+            },
+        }
+    );
+});
+```
+
+- пример аннотации конечной точки вывода всех пользователей
+
+```csharp
+    [HttpGet]
+    [SwaggerOperation(
+        Summary = "Получение списка пользователей",
+        Description = "Возвращает все пользователей",
+        OperationId = "GetProducts"
+    )]
+    [SwaggerResponse(200, "Список пользователей получен успешно", typeof(List<User>))]
+    [SwaggerResponse(404, "Пользователи не найдены")]
+    public ActionResult GetUsers()
+    {
+        return Ok(_repo.GetUsers());
+    }
+```
+- подпишите все конечные точки в API
+
+
 ## Тестирование API в Postman
 - Используйте Postman для отправки HTTP запросов.
 

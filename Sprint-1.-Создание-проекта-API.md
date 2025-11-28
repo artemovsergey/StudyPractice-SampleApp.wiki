@@ -91,8 +91,6 @@ Controllers → Interfaces → Repositories → Data
 
 ![Настройки VS Code](https://github.com/user-attachments/assets/e3a0405d-5a93-411c-a75b-e8713b4c6f96)
 
-**Замечание**: Можно использовать Visual Studio или Rider вместо VS Code
-
 ## Создание проекта .NET
 
 ### Использование .NET CLI
@@ -104,16 +102,17 @@ dotnet new webapi -controllers -o SampleApp.API
 3. Добавьте файл решения: `dotnet new sln`
 4. Добавьте проект в решение: `dotnet sln add SampleApp.API`
 5. Проверьте структуру: `dotnet sln list`
-6. Добавьте .gitignore: `dotnet new gitignore`
+6. Перейдите в проекте с API: `cd SampleApp.API` 
+7. Добавьте .gitignore: `dotnet new gitignore`
 
 ### Проверка работоспособности
-1. Перейдите в проект: `cd SampleApp.API`
+1. Проверьте, что вы в проекте с API: `cd SampleApp.API`
 2. Запустите приложение: `dotnet run`
-3. Для горячей перезагрузки: `dotnet watch run --project SampleApp.API`
+**Замечание**: для горячей перезагрузки: `dotnet watch run --project SampleApp.API`
 
 ![Запуск приложения](https://github.com/user-attachments/assets/b56b49bf-1aca-49bc-97dd-bf7b10d6ebf5)
 
-4. Проверьте endpoint: `http://localhost:5290/weatherforecast`
+4. Проверьте endpoint: `http://localhost:[port]/weatherforecast`, port - посмотрите в логах сервера
 
 ![Результат API](https://github.com/user-attachments/assets/57ab9caf-3f94-4903-a954-4a312cbd1759)
 
@@ -128,7 +127,7 @@ dotnet new webapi -controllers -o SampleApp.API
 ```
 
 2. Инициализируйте Git в корне проекта: `git init`
-3. Настройте git config (name - фамилия и имя, email - сетевое имя @git.scc)
+3. Настройте файл `.gitconfig`: name - фамилия и имя, email - сетевое имя @git.scc
 
 ```
 [user]
@@ -149,7 +148,7 @@ dotnet new webapi -controllers -o SampleApp.API
 git switch -c sprint1
 ```
 **Примечание**: 
-- Просмотр веток: `git branch`
+- Просмотр локальных веток: `git branch`
 - Все ветки: `git branch -a`
 
 ### Модель пользователя
@@ -163,9 +162,9 @@ public class User
 }
 ```
 
-**Замечание**: Для небольших моделей можно использовать `record` вместо `class`
-
-**Примечание**: Установите расширение **CSharpier - Code formatter**. Используйте `Shift + Alt + F` для форматирования кода.
+**Замечание**: 
+- Для небольших моделей можно использовать `record` вместо `class`
+- Установите расширение **CSharpier - Code formatter**. Используйте `Shift + Alt + F` для форматирования кода.
 
 ### Создание интерфейса репозитория
 Создайте папку `Interfaces` и добавьте интерфейс:
@@ -181,19 +180,6 @@ public interface IUserRepository
 }
 ```
 
-#### Асинхронная версия (опционально)
-```csharp
-public interface IUserRepository
-{
-    Task<User> CreateUserAsync(User user);
-    Task<List<User>> GetUsersAsync(UserRequestOption option);
-    Task<User> EditUserAsync(User user, int id);
-    Task<bool> DeleteUserAsync(int id);
-    Task<User> FindUserByIdAsync(int id);
-    Task<User> FindUserByLoginAsync(string login);
-}
-```
-
 ## Реализация механизма хранения данных
 
 Создайте папку `Repositories` и добавьте реализацию репозитория:
@@ -201,8 +187,8 @@ public interface IUserRepository
 ```csharp
 public class UsersMemoryRepository : IUserRepository
 {
-    public IList<User> Users { get; set; } = new List<User>();
-  
+    public List<User> Users { get; set; } = new List<User>();
+
     public User CreateUser(User user)
     {
         Users.Add(user);
@@ -237,16 +223,34 @@ public class UsersMemoryRepository : IUserRepository
 
     public List<User> GetUsers()
     {
-        return (List<User>)Users;
+        return Users;
     }
 }
 ```
 
-**Примечание**: Очистите папку `Controllers` от файлов `WeatherForecastController.cs`, `WeatherForecast.cs`, `.http` файлов и `appsettings.Development.json`. Удалите из SampleApp.csprojs строку
+# Очистка проекта
+
+- папка `Controllers`
+- appsettings.Development.json`.
+- SampleApp.API.http
+- из файла `SampleApp.csprojs` строку
 
 ```xml
  <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.9" />
 ```
+- класс `WeatherForecast.cs`
+- в `Program.cs` оставьте только:
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+
+var app = builder.Build();
+app.MapControllers();
+app.Run();
+
+```
+- выполните `dotnet build`, команда должна выполняться успешно
 
 ## Создание контроллера пользователей
 
@@ -299,6 +303,9 @@ public class UsersController : ControllerBase
 ## Настройка Swagger
 
 ### Установка пакета
+
+- в проекте API
+
 ```bash
 dotnet add package Swashbuckle.AspNetCore
 ```
@@ -422,20 +429,15 @@ public ActionResult CreateUser(User user)
 }
 ```
 
-**Примечание**: Существуют стандартные способы валидации через атрибуты `DataAnnotation` в моделях.
-
-## Тестирование API
-
-### 1. Swagger UI
-Откройте `http://localhost:[port]/swagger/index.html` для тестирования endpoints.
-
-### 2. Postman
-Используйте Postman для отправки HTTP запросов.
+## Тестирование API в Postman
+- Используйте Postman для отправки HTTP запросов.
 
 ## Практические задания
 
 ### Задание 1: Тестирование валидации
 Протестируйте валидацию при отправке POST запроса на создание пользователя во всех средствах тестирования API.
+
+**Коммит**: "Проверка валидации"
 
 ### Задание 2: Модель Role
 Создайте модель `Role` и реализуйте для нее:
@@ -468,13 +470,35 @@ public ActionResult CreateUser(User user)
 
 **Коммит**: "Реализация статус-кода 201 в методе контроллера для создания пользователя"
 
-## Завершение спринта
+**Задание 4**: Асинхронная версия репозитория
+```csharp
+public interface IUserRepository
+{
+    Task<User> CreateUserAsync(User user);
+    Task<List<User>> GetUsersAsync(UserRequestOption option);
+    Task<User> EditUserAsync(User user, int id);
+    Task<bool> DeleteUserAsync(int id);
+    Task<User> FindUserByIdAsync(int id);
+    Task<User> FindUserByLoginAsync(string login);
+}
+```
+**Коммит**: "Асинхронная версия репозиториев"
+
+**Задание 5**: напишите unit-тесты на xUnit, кототорые проеряют
+- crud операции репозитория
+- валидацию пользователя
+
+**Коммит**: "Протестирована валидация и crud операции репозитория"
+
 
 ### Перенос изменений в master ветку
-1. Проверьте статус: `git status`
-2. Перейдите в master: `git checkout master`
-3. Выполните rebase: `git rebase sprint1`
-4. Отправьте изменения: `git push origin master`
+
+- git status
+- git add -A
+- git commit -m "Выполнен sprint1"
+- git switch master
+- git rebase sprint1
+- git push origin master
 
 
 ## Решение возможных проблем
@@ -485,13 +509,3 @@ dotnet nuget locals all --clear
 dotnet dev-certs https --check --trust
 ```
 Или удалите `nuget.config` и перезагрузите проект.
-
-### Чек-лист завершения спринта
-- [ ] API запускается без ошибок
-- [ ] Swagger доступен и работает
-- [ ] Все CRUD операции для User работают
-- [ ] Валидация имени пользователя работает
-- [ ] Код закоммичен в Git
-- [ ] Ветка смержена в master
-- [ ] Понимаю принципы Dependency Injection
-- [ ] Понимаю паттерн Repository

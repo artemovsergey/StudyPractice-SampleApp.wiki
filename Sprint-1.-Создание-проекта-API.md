@@ -242,7 +242,11 @@ public class UsersMemoryRepository : IUserRepository
 }
 ```
 
-**Примечание**: Очистите папку `Controllers` от файлов `WeatherForecastController.cs`, `WeatherForecast.cs`, `.http` файлов и `appsettings.Development.json`.
+**Примечание**: Очистите папку `Controllers` от файлов `WeatherForecastController.cs`, `WeatherForecast.cs`, `.http` файлов и `appsettings.Development.json`. Удалите из SampleApp.csprojs строку
+
+```xml
+ <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.9" />
+```
 
 ## Создание контроллера пользователей
 

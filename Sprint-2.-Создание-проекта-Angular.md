@@ -249,8 +249,9 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader());
 
 В шаблоне компонента `home` применяются элементы из библиотеки пользовательского интерфейса `Angular Material`. Для отображения таблицы нужно импортировать модуль`MatTableModule`,
 
+home.ts
 ```ts
-import {MatTableModule} from '@angular/material/table';
+imports: [CommonModule, MatTableModule]
 ```
 
 а также объявить новое свойство `displayedColumns` в компоненте `home`, которое нужно для отображение таблицы.

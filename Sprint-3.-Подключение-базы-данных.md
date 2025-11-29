@@ -175,19 +175,14 @@ public class UsersRepository : IUserRepository
             _db.SaveChanges();
             return user;
         }
-        catch (SqlTypeException ex)
+        catch (NpgsqlException ex)
         {
-            throw new SqlTypeException($"Ошибка SQL: {ex.Message}");
+            throw new NpgsqlException($"Ошибка SQL: {ex.Message}");
         }
         catch (Exception ex)
         {
             throw new Exception($"Ошибка: {ex.Message}");
         }
-    }
-
-    List<User> IUserRepository.GetUsers()
-    {
-        throw new NotImplementedException();
     }
 
     public User EditUser(User user, int id)
@@ -204,8 +199,6 @@ public class UsersRepository : IUserRepository
     {
         throw new NotImplementedException();
     }
-
-    // another methods interface without implementation
 }
 ```
 

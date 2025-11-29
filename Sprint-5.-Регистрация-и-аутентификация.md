@@ -15,7 +15,6 @@ ng g c users
 app.routes.ts
 ```ts
 export const routes: Routes = [
-    { path: 'header', component: Header },
     { path: 'users', component: Users },
     { path: 'home', component: Home },
     { path: '', component: Home },

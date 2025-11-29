@@ -282,8 +282,49 @@ home.html
 
 <img alt="image" src="https://github.com/user-attachments/assets/0e4886dc-a58d-4677-afdf-1883152eb045" />
 
+# Стилизация style.scss
 
-# Настройка https сертификата для localhost (опция)
+```scss
+@use '@angular/material' as mat;
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  @include mat.theme((color: (primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    ));
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+body {
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+```
+
+# Стилизация home.scss
+
+```scss
+:host{
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 1rem;
+}
+```
+
+# Настройка https сертификата для localhost (опционально)
 
 ## Создание центра сертификации
 

@@ -165,6 +165,33 @@ home.scss
 <img alt="image" src="https://github.com/user-attachments/assets/db31421a-55f8-4822-9061-4bd0009df1ec" />
 
 
+# Стилизация Auth
+
+auth.scss
+```scss
+:host{
+    flex: 1;
+    display: flex;
+}
+
+.auth{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: center;
+    align-items: center;
+
+    & form{
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: max-content;
+    }
+}
+```
+
+
 # Подключение компонентов Angular Material
 
 - замените тег ```input``` для логина и пароля:

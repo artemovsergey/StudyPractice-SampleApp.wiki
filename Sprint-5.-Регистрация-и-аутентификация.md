@@ -87,6 +87,49 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 
 **Задание**: перенесите функционал вывода списка пользователей из компонента ```home``` в компонент ```users```. В компоненете ```home``` в шаблоне оставьте только приветствие пользователя.
 
+
+# Стилизация App
+
+app.scss
+```scss
+:host{
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: 100vh;
+}
+```
+
+# Стилизация Users
+
+users.scss
+```scss
+:host{
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 1rem;
+}
+```
+
+# Стилизация Home
+
+home.scss
+```scss
+:host{
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 1rem;
+    justify-content: center;
+    align-items: center;
+}
+```
+
+
+
 # Компонент Auth
 
 - создайте компонент auth: `ng g c auth`

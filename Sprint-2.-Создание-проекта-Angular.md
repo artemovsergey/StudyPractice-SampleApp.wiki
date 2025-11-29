@@ -320,6 +320,7 @@ body {
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: 1rem;
     margin: 1rem;
 }
 ```

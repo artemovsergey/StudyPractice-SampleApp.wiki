@@ -282,7 +282,7 @@ home.html
 
 <img alt="image" src="https://github.com/user-attachments/assets/0e4886dc-a58d-4677-afdf-1883152eb045" />
 
-# Стилизация style.scss
+# Стилизация styles.scss
 
 ```scss
 @use '@angular/material' as mat;

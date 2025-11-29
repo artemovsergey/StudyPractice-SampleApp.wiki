@@ -178,7 +178,7 @@ auth.scss
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 2rem;
     justify-content: center;
     align-items: center;
 

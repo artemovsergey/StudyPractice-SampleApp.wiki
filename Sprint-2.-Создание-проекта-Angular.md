@@ -36,11 +36,8 @@ export const environment = {
 
 - базовая модель и модель пользователя
 ```ts
-export interface Base{
+export default interface User {
     id: number
-}
-
-export default interface User extends Base {
     name: string;
 }
 ```

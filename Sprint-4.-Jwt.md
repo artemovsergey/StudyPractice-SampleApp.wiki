@@ -107,32 +107,67 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 ## Настройка Swagger для работы с jwt
 
+
+- добавьте новые параметры `AddSwaggerGen`:
+
 ```Csharp
 builder.Services.AddSwaggerGen(c =>
 {
+    ...
+   
 
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Приложение", Version = "v2024" });
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "Authorization using jwt token. Example: \"Bearer {token}\"",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey
-    });
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+c.AddSecurityDefinition(
+       c.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
         {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            new string[] { }
+            Description = "Authorization using jwt token. Example: \"Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.ApiKey,
         }
-    });
+    );
+    c.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer",
+                    },
+                },
+                new string[] { }
+            },
+        }
+    ); "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Description = "Authorization using jwt token. Example: \"Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.ApiKey,
+        }
+    );
+    c.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer",
+                    },
+                },
+                new string[] { }
+            },
+        }
+    );
+   
 });
 ```
 
@@ -210,47 +245,74 @@ public class TokenController : ControllerBase
 ```Csharp
 public static class JwtServices
 {
-    public static IServiceCollection AddJwtServices(this IServiceCollection services, IConfiguration configuration){
+    public static IServiceCollection AddJwtServices(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
         services.AddSwaggerGen(c =>
-                        {
-                            c.SwaggerDoc("v1", new OpenApiInfo { Title = "Приложение", Version = "v2024" });
-                            c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-                            {
-                                Description = "Authorization using jwt token. Example: \"Bearer {token}\"",
-                                Name = "Authorization",
-                                In = ParameterLocation.Header,
-                                Type = SecuritySchemeType.ApiKey
-                            });
-                            c.AddSecurityRequirement(new OpenApiSecurityRequirement
-                            {
-                                {
-                                    new OpenApiSecurityScheme
-                                    {
-                                        Reference = new OpenApiReference
-                                        {
-                                            Type = ReferenceType.SecurityScheme,
-                                            Id = "Bearer"
-                                        }
-                                    },
-                                    new string[] { }
-                                }
-                            });
-                        });
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                        .AddJwtBearer(options =>
-                        {
-                            options.SaveToken = true;
-                            options.RequireHttpsMetadata = false;
-                            options.TokenValidationParameters = new TokenValidationParameters
-                            {
-                                ValidateIssuer = false,
-                                ValidateAudience = false,
-                                ValidateLifetime = false,
-                                ValidateIssuerSigningKey = true,
+        {
+            c.EnableAnnotations();
+            c.SwaggerDoc(
+                "v1",
+                new OpenApiInfo
+                {
+                    Title = "SampleApp",
+                    Version = "v1",
+                    Description = "API для пользователей",
+                    Contact = new OpenApiContact
+                    {
+                        Url = new Uri("http://prep.scc/~asv"),
+                        Email = "asv@prep.scc",
+                    },
+                }
+            );
 
-                                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["TokenPublicKey"]!)),
-                            };
-                        });
+            c.AddSecurityDefinition(
+                "Bearer",
+                new OpenApiSecurityScheme
+                {
+                    Description = "Authorization using jwt token. Example: \"Bearer {token}\"",
+                    Name = "Authorization",
+                    In = ParameterLocation.Header,
+                    Type = SecuritySchemeType.ApiKey,
+                }
+            );
+            c.AddSecurityRequirement(
+                new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference
+                            {
+                                Type = ReferenceType.SecurityScheme,
+                                Id = "Bearer",
+                            },
+                        },
+                        new string[] { }
+                    },
+                }
+            );
+        });
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.SaveToken = true;
+                options.RequireHttpsMetadata = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = false,
+                    ValidateAudience = false,
+                    ValidateLifetime = false,
+                    ValidateIssuerSigningKey = true,
+
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(configuration["TokenPublicKey"]!)
+                    ),
+                };
+            });
         services.AddAuthorization();
 
         return services;

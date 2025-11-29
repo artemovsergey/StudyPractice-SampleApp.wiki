@@ -226,7 +226,7 @@ public record UserRecordDto {
 };
 ```
 
-- в `UsersController` заведите объект hmac заведите из приватного свойства в контроллере `private HMACSHA256 hmac = new HMACSHA256()`
+- в `UsersController` заведите объект hmac: `private HMACSHA256 hmac = new HMACSHA256()`
 - в методе создания пользователя в `UsersController` замените входную модель `User user` на `UserDto userDto`
 - потом новый объект `user` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login
 - замените в валидаторе Name на Login

@@ -304,54 +304,6 @@ var user  = new User(){
 <img alt="image" src="https://github.com/user-attachments/assets/52a70d7a-de27-4bb5-ae8b-6d2ca399f174" />
 
 
-
-# EF Configuration (option)
-
-Настройка каждого атрибута, связей, типов данных в конкретной базе данных
-
-# Reverse engineering (option)
-
-Cуществует обратное проектирование - по готовой базе данных восстановить модели данных - скаффолдинг.
-
-# EF HasData (option)
-
-В методе `OnModelCreating` контекста базы данных можно генерировать тестовые данные, а также применять пользовательские конфигурации.
-
-```Csharp
-        protected override void OnModelCreating(ModelBuilder builder){
-
-            builder.ApplyConfigurationsFromAssembly(typeof(SampleAppContext).Assembly);
-
-            builder.Entity<User>().HasData(
-                new User(){ Id = 1, Name = "user", ...}
-            );
-
-        }
-```
-
-# SaveChanges (option)
-
-Переопределение метода для обновление базовой модели
-
-```Csharp
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken){
-
-            foreach(var entry in ChangeTracker.Entries<Base>())
-            {
-                switch(entry.State)
-                {
-                    case EntityState.Added:
-                        entry.Entity.CreatedAt = DateTime.UtcNow;
-                        break;
-                    case EntityState.Modified:
-                        entry.Entity.UpdatedAt = DateTime.UtcNow;
-                        break;
-                }
-            }
-            return base.SaveChangesAsync(cancellationToken);
-        }
-```
-
 # Commit
 
 - зафиксируйте sprint3

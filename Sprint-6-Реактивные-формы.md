@@ -1,24 +1,21 @@
 - объявите в компоненте `sign` переменную `signForm: FormGroup`
-- в конструкторе компонента мы на поля с именем login и password привязываем встроенные валидаторы, а также на всю форму привязываем наш собственный валидатор для проверки логина пользователя.
+- в папке `src` создайте новую папку `validators` и создайте в ней пользовательский валидатор:
+
+```ts
+import { AbstractControl, ValidationErrors, ValidatorFn } from "@angular/forms";
+
+  export const loginForbiddenValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const login = control.get('login');
+    return login?.value === 'admin' ? { checkConfirmLogin: true } : null;
+  };
+```
+- в конструкторе компонента мы на поля с именем `login` и `password` привязываем встроенные валидаторы, а также на всю форму привязываем наш собственный валидатор для проверки логина пользователя.
 
 ```ts
     this.signForm = new FormGroup({
       login: new FormControl("", [Validators.required]),
       password: new FormControl("", [Validators.maxLength(8)])
-    }, {validators: [this.checkLoginValidator]})
-```
-
-далее приводится метод валидатора
-
-```ts
-private checkLoginValidator : ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-    const login = control.get('login');    
-    if(login?.value == "admin"){
-      console.log("логин: ", login!.value)
-      return { "checkConfirmLogin": "Недопустимый логин пользователя!" }
-    }
-    return null
-}
+    }, {validators: [loginForbiddenValidator]})
 ```
 
 # Пример валидаторов (опционально)

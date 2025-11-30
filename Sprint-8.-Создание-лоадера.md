@@ -1,5 +1,3 @@
-# Создание лоадера MatSpinner
-
 - cоздайте сервис `BusyService`: `ng g s ../services/busy --type=service`
 
 ```ts

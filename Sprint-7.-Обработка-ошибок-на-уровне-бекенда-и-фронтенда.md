@@ -133,45 +133,7 @@ app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 # Обработка ошибок на уровне фронтенда
 
-## Всплывающие сообщения (toast)
-
-- установите пакет `npm install ngx-toastr`
-
-- настройке ng-toast в app.config.ts:
-
-
-```ts
-import { provideToastr} from 'ngx-toastr'
-...
-provideToastr({
-      timeOut: 10000,
-      positionClass: 'toast-bottom-right',
-      preventDuplicates: true,
-    })
-```
-
-- добавьте стили в раздел `styles`:
-
-angular.json
-```ts
-"./node_modules/ngx-toastr/toastr.css",
-```
-
-- в компоненте регистрации примените уведомление об усперной или неуспешной попытке зарегистрировать пользователя. Для этого внедрите сервис в компонент
-
-```ts
-import { ToastrService } from 'ngx-toastr';
-...
-toastService = inject(ToastrService);
-```
-
-- при успешной попытке примените логику:
-
-```ts
- this.toastService.success("Пользователь зарегистрирован")
-```
-
-**Задание**: Перепишите систему всплывающих сообщений на Angular Material есть своя система уведомлений `MatSnackBar`, которая работает так:
+## Cистема всплывающих сообщений на Angular Material:  `MatSnackBar`:
 
 ```ts
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -179,45 +141,31 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 snackBar: MatSnackBar = inject(MatSnackBar)
 ```
 
-- логика применения
+##  Логика применения
+
+- создайте в компоненте sign новый метод
 
 ```ts
 openSnackBar(message: string) {
  this.snackBar.open(message, "", { duration: 3000});
 }
-
-...
-
-this.openSnackBar("Пользователь успешно зарегистрирован!")
 ```
 
-**Замечание**: для плавной работы анимаций во время уведомлений надо настроить
+- вызовите метод при успеной регистрации: `this.openSnackBar("Пользователь успешно зарегистрирован!")`
 
-app.config.ts
-```ts
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-...
-provideAnimationsAsync(),
-```
+<img alt="image" src="https://github.com/user-attachments/assets/d0963dc6-4cf5-42c9-a3c4-32329c1cf98f" />
 
 
+# Interceptors
 
-
-
-В папке src создадим новую папку `interceptors` (перехватчики) и реализуем перехватчик `error.interceptor.ts` всех ошибок в приложении:
+- в папке `src` создадим новую папку `interceptors` (перехватчики) и реализуем перехватчик `error.interceptor.ts` всех ошибок в приложении:
 
 error.interceptor.ts
 ```ts
-import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { NavigationExtras, Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
-import { catchError, throwError } from 'rxjs';
-
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   
   const router = inject(Router);
-  const toast =  inject(ToastrService);
+  const matSnackBar = inject(MatSnackBar);
    
   return next(req).pipe(
     catchError(e => {
@@ -233,28 +181,28 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
                 }
               }
 
-              toast.error(modalStateErrors.flat().toString())
+              matSnackBar.open(modalStateErrors.flat().toString(), '', { duration: 3000 });
               throw modalStateErrors.flat();
             } 
             else{
-              toast.error(e.statusText + ": " + e.error.message, e.status)
+              matSnackBar.open(e.statusText + ": " + e.error.message, '', { duration: 3000 });
             }
             break;
 
           case 401:
-            toast.error(e.statusText, e.status)
+            matSnackBar.open(e.statusText, '', { duration: 3000 });
             break;
           case 404:
-            toast.error(e.statusText, e.status)
+            matSnackBar.open(e.statusText, '', { duration: 3000 });
             router.navigate(["/not-found"]);
             break;
           case 500:
             const navigationExtras: NavigationExtras = {state: {error: e.error}}
-            toast.error(e.statusText, e.status)
+            matSnackBar.open(e.statusText, '', { duration: 3000 });
             router.navigateByUrl('/error-server', navigationExtras);
             break;    
           default:
-            toast.error("Произошла непредвиденная ошибка");
+            matSnackBar.open("Произошла непредвиденная ошибка", '', { duration: 3000 });
             console.log(e);
             break;
         }
@@ -265,12 +213,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 };
 ```
 
-- подключите перехватчик в app.config.ts
+- подключите перехватчик, добавив новый параметр в провайдер
 
+app.config.ts
 ```ts
-provideHttpClient(withInterceptors([errorInterceptor]))
+    provideHttpClient(withInterceptorsFromDi(), withInterceptors([errorInterceptor]))
 ```
 
+- проверьте работу перехватчика на примере процесса регистрации
+
+<img alt="image" src="https://github.com/user-attachments/assets/a2261775-cf15-4755-8c8f-d0cc7f70c423" />
 
 
 

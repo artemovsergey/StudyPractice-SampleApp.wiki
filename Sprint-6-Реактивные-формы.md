@@ -110,4 +110,25 @@ sign.scss
 <img alt="image" src="https://github.com/user-attachments/assets/2022ae42-778b-4d8b-a0dc-25cb6fb3c1f4" />
 
 
+- добавьте подписи ошибок под каждым полем
+- для login
 
+```html
+     <mat-error>
+        @if(signForm.get('login')?.hasError('required')) {
+           Логин обязателен. 
+        }
+      </mat-error>
+```
+
+- для password
+
+```html
+      <mat-error>
+        @if(signForm.get('password')?.hasError('maxlength')) {
+           Максимум 8 символов. 
+        }
+      </mat-error>
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/6ba80881-7059-4f09-9c35-6213014d49b8" />

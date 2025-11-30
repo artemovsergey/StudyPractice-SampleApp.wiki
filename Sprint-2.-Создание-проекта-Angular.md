@@ -262,22 +262,26 @@ displayedColumns: string[] = ['id', 'name'];
 
 home.html
 ```html
-<h1> Пользователи </h1>
+@if(users().length === 0) {
+  <p>Сервер API не активен</p>
+} @else {
+<h1>Пользователи: {{ users().length }}</h1>
 
 <table mat-table [dataSource]="users()" class="mat-elevation-z8">
   <ng-container matColumnDef="id">
-    <th mat-header-cell *matHeaderCellDef> Id </th>
-    <td mat-cell *matCellDef="let element"> {{element.id}} </td>
+    <th mat-header-cell *matHeaderCellDef>Id</th>
+    <td mat-cell *matCellDef="let element">{{ element.id }}</td>
   </ng-container>
 
-  <ng-container matColumnDef="name">
-    <th mat-header-cell *matHeaderCellDef> Name </th>
-    <td mat-cell *matCellDef="let element"> {{element.name}} </td>
+  <ng-container matColumnDef="login">
+    <th mat-header-cell *matHeaderCellDef>Login</th>
+    <td mat-cell *matCellDef="let element">{{ element.login }}</td>
   </ng-container>
 
   <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-  <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
 </table>
+}
 ```
 
 <img alt="image" src="https://github.com/user-attachments/assets/0e4886dc-a58d-4677-afdf-1883152eb045" />

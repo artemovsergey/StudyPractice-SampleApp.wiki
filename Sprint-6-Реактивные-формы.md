@@ -1,22 +1,4 @@
-# Валидация в формах Angular
-
-## Блок кода для отладочной информации
-
-```html
-        <div *ngIf="signForm.invalid">
-            <p>
-                Значение формы: {{signForm.value | json}}
-            </p>
-            <p>
-                Статус формы: {{signForm.status| json}}
-            </p>
-            <p>
-                Проверка логина: {{signForm.hasError('checkConfirmLogin') | json }}
-            </p>
-        </div>
-```
-
-- объявите в компоненте SignComponent переменную ```sign: FormGroup```
+- объявите в компоненте `sign` переменную `signForm: FormGroup`
 - в конструкторе компонента мы на поля с именем login и password привязываем встроенные валидаторы, а также на всю форму привязываем наш собственный валидатор для проверки логина пользователя.
 
 ```ts
@@ -39,7 +21,8 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 }
 ```
 
-для примера можно посмотреть как работают валидаторы для отдельного контрола в форме, тогда их надо привязывать отдельно
+# Пример валидаторов (опционально)
+- валидаторы для отдельного контрола в форме, тогда их надо привязывать отдельно
 
 ```ts
 // валидатор для login
@@ -63,25 +46,26 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
   }
 ```
 
-- Подключите модуль `ReactiveFormsModule` для включения валидации на форме надо написать атрибт ```[formGroup]="signForm"```, также убрать явную привязку данных в input. Теперь input будет выглядеть та:
+- подключите модуль `ReactiveFormsModule` для включения валидации на форме надо написать атрибут ```[formGroup]="signForm"```, также убрать явную привязку данных в `input`. Теперь `input` будет выглядеть та:
+
+- в шаблоне `sign.html` в форме подключите атрибут `[formGroup]="signForm"`
 
 ```
 <input matInput formControlName="login" type="text" autocomplete="off" />
 ```
-
-Также сделайте для других полей, которым нужна валидация
+- также сделайте для других полей (password), которым нужна валидация
 
 Ниже приводится блок кода, который показывает информацию, если срабатывают валидаторы
 
 ```html
-        <div class="alert" *ngIf="signForm.hasError('checkConfirmLogin') && (signForm.touched || signForm.dirty)">
-            <label>
-                Недопустимый логин пользователя!
-            </label>
-        </div>
+  <div class="alert">
+    @if(signForm.hasError('checkConfirmLogin') && (signForm.touched || signForm.dirty)) {
+    <label> Недопустимый логин пользователя! </label>
+    }
+  </div>
 ```
 
-**Замечание**: раньше мы передавали в метод sign(this.model), а теперь у нас нет модели, а есть состояние формы this.signForm.value
+- передайте в метод `register()` вместо `this.model`, состояние формы `this.signForm.value`
 
 - настройте цвет текста
 
@@ -97,17 +81,36 @@ private checkLoginValidator : ValidatorFn = (control: AbstractControl): Validati
 
 - проверьте стили для формы и сообщений валидации
 
+sign.scss
 ```scss
-.sign{
-    margin:1rem;
-    padding-top: 10rem;
-    justify-items: center;
-}
-
 .alert{
     color: red;
     text-align: center;
     margin: 1rem;
 }
 ```
+
+<img alt="image" src="https://github.com/user-attachments/assets/357021c7-df58-48fb-9cf8-a8d121315042" />
+
+- пользовательский валидатор
+
+<img alt="image" src="https://github.com/user-attachments/assets/6b8817c5-7b3e-44b9-a722-5aa5658982a4" />
+
+
+
+## Блок кода для отладочной информации (для отладки)
+
+```html
+  <div>
+    @if(signForm.invalid){
+        <p>Значение формы: {{ signForm.value | json }}</p>
+        <p>Статус формы: {{ signForm.status | json }}</p>
+        <p>Проверка логина: {{ signForm.hasError('checkConfirmLogin') | json }}</p>
+    }
+  </div>
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/2022ae42-778b-4d8b-a0dc-25cb6fb3c1f4" />
+
+
 

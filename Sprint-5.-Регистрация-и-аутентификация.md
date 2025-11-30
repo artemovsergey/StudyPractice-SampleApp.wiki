@@ -190,6 +190,7 @@ auth.scss
     }
 }
 ```
+<img width="1366" height="721" alt="image" src="https://github.com/user-attachments/assets/92ea756b-ad87-4172-9ea6-95c5a4752445" />
 
 
 # Подключение компонентов Angular Material

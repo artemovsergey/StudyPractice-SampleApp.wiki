@@ -118,12 +118,18 @@ public class ExceptionHandlerMiddleware
 }
 ```
 
-Теперь надо включить в конвейер новый middleware:
+Теперь надо включить в конвейер новый middleware, только надо правильно настроить namespace:
 
 Program.cs
 ```
-app.UseMiddleware<SampleApp.API.Middleware.ExceptionHandlerMiddleware>();
+app.UseMiddleware<ExceptionHandlerMiddleware>();
 ```
+
+В результате, если будет исключение оно вернет стандартизованную модель ответа:
+
+<img alt="image" src="https://github.com/user-attachments/assets/630dc909-b255-4e73-b173-f4540250136e" />
+
+**Замечание**: Альтернатива использованию глобального обработчика ошибок - `Result Pattern`
 
 # Обработка ошибок на уровне фронтенда
 

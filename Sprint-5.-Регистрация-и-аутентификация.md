@@ -21,11 +21,17 @@ export const routes: Routes = [
 ];
 ```
 
-- в шаблоне `app` внесите изменения. Также импортируйте компонент `header` в шаблон `app.html`.
+- в шаблоне `app` внесите изменения
 
 ```html
 <app-header/>
 <router-outlet/>
+```
+
+- в app.ts импортируйте:
+
+```ts
+imports: [RouterOutlet, Header]
 ```
 
 # Настройка темы Angular Material
@@ -48,8 +54,7 @@ export const routes: Routes = [
 
 **Замечание**: поместите @import после @use
 
-
-- подключите в компоненте ```header``` модули:
+- подключите в компоненте `header` модули:
 
 ```ts
 imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
@@ -70,9 +75,12 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 </mat-toolbar>
 ```
 
+<img alt="image" src="https://github.com/user-attachments/assets/4556a194-36b9-4444-91a5-5e3bcf57f75f" />
+
+
 # Компонент Users
 
-- добавьте новую кнопку в ```mat-toolbar``` в ```header``` для отображения пользователей, а также примените маршрутизацию к этой кнопке к компоненту ```users``` по нажатию на кнопку. Для этого импортируйте модуль ```RouterLink``` в компонент ```header```.
+- добавьте новую кнопку в `mat-toolbar` в `header` для отображения пользователей, а также примените маршрутизацию к этой кнопке к компоненту `users` по нажатию на кнопку. Для этого импортируйте модуль `RouterModule` в компонент `header`.
 
 ```html
   <button mat-button [routerLink] = "['/users']">
@@ -85,7 +93,18 @@ imports: [CommonModule, MatIconModule, MatToolbarModule, MatButtonModule],
 
 - сделайте ссылку на корневую страницу для кнопки с домом.
 
-**Задание**: перенесите функционал вывода списка пользователей из компонента ```home``` в компонент ```users```. В компоненете ```home``` в шаблоне оставьте только приветствие пользователя.
+<img alt="image" src="https://github.com/user-attachments/assets/e5e290b1-8345-473e-b571-4473ac1e6779" />
+
+**Задание**: перенесите функционал вывода списка пользователей из компонента `home` в компонент `users`. В компоненете `home` в шаблоне оставьте только приветствие пользователя.
+
+home.html
+```html
+<h1> Добро пожаловать </h1>
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/36d469b0-18e2-4eb6-b31e-19217c8a9085" />
+
+<img alt="image" src="https://github.com/user-attachments/assets/e7da22c8-2991-4b9a-a1af-c971cf86d9fb" />
 
 
 # Стилизация App
@@ -128,12 +147,13 @@ home.scss
 }
 ```
 
+<img alt="image" src="https://github.com/user-attachments/assets/a6aa399d-49fb-4b0b-bd31-7de385940404" />
 
 
 # Компонент Auth
 
 - создайте компонент auth: `ng g c auth`
-- в шаблоне компонента ```auth``` создайте форму:
+- в шаблоне компонента `auth` создайте форму:
 
 ```html
 <div class="auth">
@@ -150,7 +170,7 @@ home.scss
 </div>
 ```
 
-в компоненте ```auth``` создайте свойство ```model:any = {}``` и метод:
+в компоненте `auth` создайте свойство `model:any = {}` и метод:
 
 ```ts
   login(){
@@ -158,11 +178,11 @@ home.scss
   }
 ```
 
-- импортировать модуль ```FormsModule``` для работы директивы ```[(ngModel)]```.
+- импортировать модуль `FormsModule` для работы директивы `[(ngModel)]`.
 - создайте в `app.routes.ts` новый маршрут `{ path: 'auth', component: Auth }`
 - проверьте работу формы в консоли браузера
 
-<img alt="image" src="https://github.com/user-attachments/assets/db31421a-55f8-4822-9061-4bd0009df1ec" />
+
 
 
 # Стилизация Auth
@@ -190,12 +210,13 @@ auth.scss
     }
 }
 ```
-<img alt="image" src="https://github.com/user-attachments/assets/92ea756b-ad87-4172-9ea6-95c5a4752445" />
+
+<img alt="image" src="https://github.com/user-attachments/assets/0bf06ba6-fb65-4ca7-a5f7-319346a1c458" />
 
 
 # Подключение компонентов Angular Material
 
-- замените тег ```input``` для логина и пароля:
+- замените тег `input` для логина и пароля:
 
 ```html
   <mat-form-field>
@@ -226,7 +247,8 @@ auth.scss
 
 > **Замечание**: в консоли браузера может быть предупреждение про autocompele для полей ввода. Поставьте атрибут `autocomplete="off"` для полей ввода.
 
-<img alt="image" src="https://github.com/user-attachments/assets/78750487-0110-4883-b840-334855ed1774" />
+<img alt="image" src="https://github.com/user-attachments/assets/6b0a3a5e-e05f-458a-9496-ff16ec7a6c0b" />
+
 
 
 # Создание метода авторизации в API
@@ -267,7 +289,7 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
 
 - проверьте работу метода в API в swagger
 
-<img alt="image" src="https://github.com/user-attachments/assets/cd6fa4a6-11f8-473a-8bb3-e986027b0f8f" />
+
 
 
 # AuthService
@@ -344,11 +366,11 @@ router = inject(Router)
   }
 ```
 
-<img alt="image" src="https://github.com/user-attachments/assets/9393533b-31ed-4e95-8af3-c679001634bb" />
+
 
 - проверьте `localStorage` на предмет объекта по ключу `user`
 
-<img alt="image" src="https://github.com/user-attachments/assets/5aec9cf3-75e2-4525-a56c-9a33b4f1eb31" />
+
 
 
 # Регистрация
@@ -406,8 +428,6 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 
 **Задание**: при успешной регистрации перейдите на компонент авторизации.
 
-<img alt="image" src="https://github.com/user-attachments/assets/5e7f8379-ff07-43ad-aeed-0e7e1a4966f7" />
-
 
 # Условный рендеринг и работа с состоянием
 
@@ -444,229 +464,6 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 **Задание**: после выполения метода `logout()` надо перейти на компонент авторизации
 **Задание**: добавьте кнопку "Авторизация" в компонент `header`, которую показывать, если польватель не авторизован
 
-<img alt="image" src="https://github.com/user-attachments/assets/300b8c08-7580-4b78-95a5-e1afcb86f8ef" />
-
-<img alt="image" src="https://github.com/user-attachments/assets/5127d540-8ec3-428a-b4c2-9f18a3d838e6" />
-
-
-# Стилизация
-
-- глобальные стили `styles.scss`
-
-```scss
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
-@use '@angular/material' as mat;
-
-:root {
-  --primary: orange;
-  --secondary: rgb(250, 215, 149);
-  --hover: rgb(250, 215, 149,0.5);
-
-  @include mat.snack-bar-overrides((
-      button-color: #FAD795,
-      container-color: var(--primary),
-      supporting-text-color: white
-    ));
-}
-
-html {
-  @include mat.theme((color: (primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    ));
-}
-
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  box-sizing: border-box;
-
-}
-
-button {
-  background-color: var(--primary) !important;
-  color: #313131 !important;
-}
-
-.container {
-  width: 1400px;
-  margin: 0 auto;
-}
 
 
 
-// html, body { height: 100%; }
-// body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
-```
-
-- app.scss
-
-```scss
-:host {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-}
-```
-
-- header.scss
-
-```scss
-:host{
-    mat-toolbar{
-        gap: 1rem;
-        justify-content: space-between;
-        background-color: var(--secondary);
-
-        & div{
-            display: flex;
-            gap: 1rem;
-        }
-
-        & button:not[type="button"]{
-            background-color: white !important; 
-        }
-
-        & mat-menu{
-            justify-content: center;
-            align-items: center;
-        }
-    }
-}
-```
-
-- auth.scss
-
-```scss
-:host {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    button {
-        width: 100%;
-    }
-
-    button[disabled] {
-        background-color: #b7b7b7 !important;
-    }
-}
-
-- sign.scss
-
-```scss
-@use '@angular/material' as mat;
-
-:host {
-
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    button {
-        width: 100%;
-    }
-
-    button[disabled] {
-        background-color: #b7b7b7 !important;
-    }
-
-    .alert {
-        color: red;
-        text-align: center;
-        margin: 1rem;
-    }
-}
-```
-
-- users.scss
-
-```
-:host {
-    display: block;
-    padding: 1rem;
-    width: 1200px;
-    margin: auto auto;
-}
-
-.active {
-    background-color: var(--primary);
-}
-
-tr:not(:last-child[mat-header-row]):hover {
-    background-color: var(--secondary);
-    cursor: pointer;
-}
-```
-
-- home.scss
-
-```scss
-:host {
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-
-    a:link,
-    a:visited {
-        color: white;
-        font-size: 1.1rem;
-        padding: 1rem;
-        background-color: var(--primary);
-        border-radius: 8px;
-        text-decoration: none;
-    }
-
-    a:hover,
-    a:active {
-        color: var(--primary);
-        background-color: white;
-        // border: 1px solid var(--primary);
-        box-shadow: 0px 0px 8px orange;
-        transition: all 0.3s ease-in;
-    }
-
-
-
-    h1 {
-        font-size: 4rem;
-        font-weight: 700;
-        color: var(--primary);
-        line-height: 8rem;
-        text-align: center;
-    }
-
-    #auth{
-        margin-left: 1rem;
-        border: 1px solid var(--primary);
-        background-color: white;
-        color: var(--primary);
-
-    }
-}
-```

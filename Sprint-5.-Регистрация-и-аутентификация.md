@@ -557,4 +557,10 @@ home.html
 - пользователь авторизован
 <img alt="image" src="https://github.com/user-attachments/assets/046bc7e2-1cf8-4f29-9904-6bb46dc0d775" />
 
+# Commit
+
+- git add -A
+- git commit -m "Выполнен sprint5"
+- git switch master
+- git rebase sprint5
 

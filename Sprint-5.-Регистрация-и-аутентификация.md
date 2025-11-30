@@ -249,8 +249,6 @@ auth.scss
 
 <img alt="image" src="https://github.com/user-attachments/assets/6b0a3a5e-e05f-458a-9496-ff16ec7a6c0b" />
 
-
-
 # Создание метода авторизации в API
 
 - добавьте сингнатуру в интерфейс IUserRepository и метод `User FindUserByLogin(string login)`
@@ -287,10 +285,9 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
     }
 ```
 
-- проверьте работу метода в API в swagger
+- проверьте работу метода аутентификации по логину в swagger
 
-
-
+<img alt="image" src="https://github.com/user-attachments/assets/c7ab4f36-d13c-4dc5-ac0d-83ddd0f1e6f6" />
 
 # AuthService
 
@@ -335,7 +332,10 @@ export class AuthService {
 }
 ```
 
-- в компонента `auth` вызовите метод `auth` сервиса `authService`, предварительно запросив его в конструкторе компонента `authService = inject(AuthService).
+- в компонента `auth` вызовите метод `auth` сервиса `authService`, предварительно запросив его в конструкторе компонента:
+```ts
+authService = inject(AuthService)
+```
 
 ```ts
   login(){
@@ -366,11 +366,31 @@ router = inject(Router)
   }
 ```
 
+<img alt="image" src="https://github.com/user-attachments/assets/7269d974-f4b5-4f92-9d45-2678aaa1188d" />
 
+- проверьте во вкладке инструментов браузера Application:  `Local Storage` на предмет объекта по ключу `user`
 
-- проверьте `localStorage` на предмет объекта по ключу `user`
+<img alt="image" src="https://github.com/user-attachments/assets/32d31a31-f792-45f8-8323-402b597c0d5e" />
 
+- добавьте условие активности кнопки в компоненте `auth`
 
+auth.html
+```html
+    <button [disabled]="!model.login || !model.password" mat-flat-button color="primary" type="submit">
+      <mat-icon> login </mat-icon>
+      Войти
+    </button>
+```
+
+app.scss
+```scss
+button[disabled]{
+    background-color: #b7b7b7;
+}
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/728967a1-e56c-407b-9395-1ea31d702538" />
+<img alt="image" src="https://github.com/user-attachments/assets/9a8e6fc3-b0de-4ef0-9154-a5849b94712e" />
 
 
 # Регистрация
@@ -426,7 +446,13 @@ router = inject(Router)
 imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonModule]
 ```
 
-**Задание**: при успешной регистрации перейдите на компонент авторизации.
+<img alt="image" src="https://github.com/user-attachments/assets/d153113a-3e0a-430b-9b4d-9540d4743a9c" />
+
+**Задание**: 
+
+- создайте маршрут `sign` в `app.routes.ts`
+- настройте стили для компонента `sign`, также как для `auth`
+- при успешной регистрации перейдите на компонент авторизации
 
 
 # Условный рендеринг и работа с состоянием
@@ -434,21 +460,55 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
 - создайте кнопку выхода в шаблоне компонента `header`
 
 ```html
-    <button mat-button type="button">
-        <mat-icon>
-          logout
-        </mat-icon>
-        Выход
+<mat-toolbar color="primary">
+
+  <div>
+    <button mat-button [routerLink]="['/']">
+      <mat-icon> home </mat-icon>
+      Home
     </button>
+
+    <button mat-button [routerLink]="['/users']">
+      <mat-icon> people </mat-icon>
+      Пользователи
+    </button>
+  </div>
+
+  <button mat-button type="button">
+    <mat-icon> logout </mat-icon>
+    Выход
+  </button>
+  
+</mat-toolbar>
 ```
 
-- если пользователь авторизован, то надо показывать кнопку выхода и кнопку списка всех пользоватлей,а если нет, то не показывать кнопки
+- добавьте стили для header
+
+header.scss
+```scss
+mat-toolbar{
+    display: flex;
+    justify-content: space-between;
+}
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/61b167e5-ac83-4b44-9511-b308f6607e6d" />
+
+- если пользователь авторизован, то надо показывать кнопку выхода и кнопку списка всех пользоватлей, кнопку `Home`, а если нет, то показывать кнопку `Авторизация`
 
 ```ts
   @if(authService.currentUser() != null){
 
+  }@else{
+
   }
 ```
+
+<img alt="image" src="https://github.com/user-attachments/assets/699378bd-12e3-44da-96ee-2d66d16f722c" />
+
+<img alt="image" src="https://github.com/user-attachments/assets/cbd3d80b-9d3e-4a0e-881d-41e13ddeb4f2" />
+
+
 
 - в сервисе `authService` напишите логику метода `logout`для выхода:
 
@@ -459,11 +519,42 @@ imports: [CommonModule, FormsModule, MatInputModule, MatIconModule, MatButtonMod
   }
 ```
 
-- далее метод будет выполняться по событию `(click)`:
+- далее метод `logout()` будет выполняться по событию `(click)` в компоненте header:
 
-**Задание**: после выполения метода `logout()` надо перейти на компонент авторизации
-**Задание**: добавьте кнопку "Авторизация" в компонент `header`, которую показывать, если польватель не авторизован
+header.html
+```html
+  <button mat-button type="button" (click)="authService.logout()">
+    <mat-icon> logout </mat-icon>
+    Выход
+  </button>
+```
 
 
+**Задание**: после выполения метода `logout()` надо перейти на компонент авторизации, используйте `router`
+
+- в компоненте home заведите authService:
+
+home.ts
+```ts
+ public authService = inject(AuthService);
+```
+
+- в шаблоне home проверьте текущего пользователя
+
+home.html
+```html
+@if(authService.currentUser() != null) {
+    <h1> Добро пожаловать, {{ authService.currentUser()?.login }} </h1>
+}
+@else {
+<h1> Добро пожаловать </h1>
+}
+```
+
+- пользователь не авторизован
+<img alt="image" src="https://github.com/user-attachments/assets/e7ce0237-8350-4a54-8e9c-073f8d3f807b" />
+
+- пользователь авторизован
+<img alt="image" src="https://github.com/user-attachments/assets/046bc7e2-1cf8-4f29-9904-6bb46dc0d775" />
 
 

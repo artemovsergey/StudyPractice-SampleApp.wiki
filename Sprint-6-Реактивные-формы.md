@@ -114,10 +114,8 @@ sign.scss
 - для login
 
 ```html
-     <mat-error>
-        @if(signForm.get('login')?.hasError('required')) {
-           Логин обязателен. 
-        }
+      <mat-error>
+        @if(signForm.touched && signForm.get('login')?.hasError('required')) { Логин обязателен. }
       </mat-error>
 ```
 
@@ -132,3 +130,17 @@ sign.scss
 ```
 
 <img alt="image" src="https://github.com/user-attachments/assets/6ba80881-7059-4f09-9c35-6213014d49b8" />
+
+# Задание: напишите асинхронный валидатор
+
+- для этого создайте endpoint в API, который проверяет логин пользователя на уникальность
+- создайте асинхронный валидатор на фронтенде, который будет обращаться к новому endpoint и выводить сообщение в компонент регистрации
+
+
+# Commit 
+
+- git add -A
+- git commit -m "Выполнен sprint6: Валидация на фронтенде"
+- git switch master
+- git rebase sprint6
+

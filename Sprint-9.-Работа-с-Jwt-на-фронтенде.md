@@ -77,7 +77,7 @@ provideHttpClient(withInterceptors([errorInterceptor, loadingInterceptor, jwtInt
 
 <img alt="image" src="https://github.com/user-attachments/assets/eca32062-3433-4c1a-8be5-a8714a970eac" />
 
-- при неуспешном запросе выводить сообщение:
+- при неуспешном запросе будет выведено сообщение, а консоли браузера вы увидите ошибку `401 Unauthorized`:
 
 <img alt="image" src="https://github.com/user-attachments/assets/f92ada57-a05e-414d-b390-b14e90df9d26" />
 

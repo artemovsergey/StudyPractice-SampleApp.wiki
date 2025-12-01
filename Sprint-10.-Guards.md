@@ -35,7 +35,7 @@ export const routes: Routes = [
     { path: '', component: Home },
 ];
 ```
-- теперь перейдите по прямой ссылкее на маршрут `users`:
+- теперь перейдите по прямой ссылкее на маршрут users:
 
 <img alt="image" src="https://github.com/user-attachments/assets/6b16741b-30ed-43d2-89de-f261daffa4ad" />
 
@@ -58,7 +58,7 @@ export const preventUnsavedChangesGuard: CanDeactivateFn<Sign> = (component: Sig
 };
 ```
 
-# Включение защитника на маршрут `sign`:
+# Включение защитника на маршрут sign:
 
 app.routes.ts
 

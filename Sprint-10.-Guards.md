@@ -1,96 +1,77 @@
 # Настройка безопасности
 
-- создайте папку guards и auth.guard.ts:
+- создайте папку guards и `auth-guard.ts`: `ng g g ../guards/auth`
+- выберите `CanActivate`
+
+<img alt="image" src="https://github.com/user-attachments/assets/842ead92-b734-4ecc-b862-22a956b27715" />
 
 
 auth.guard.ts
 ```ts
-import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { ToastrService } from 'ngx-toastr';
-import { map, Observable } from 'rxjs';
-import { Injectable } from '@angular/core';
+export const authGuard: CanActivateFn = (route, state) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const snackBar: MatSnackBar = inject(MatSnackBar);
 
-@Injectable({
-  providedIn: 'root'
-})
-
-export class authGuard implements CanActivate{
-  
-  // guard автоматически подписывается на Observable
-  constructor(private authService: AuthService, 
-              private toast: ToastrService,
-              private router: Router){ 
+  if (authService.currentUser() == null) {
+    snackBar.open('Пользователь не авторизован', '', { duration: 3000 });
+    router.navigate(['/auth'], { queryParams: { returnUrl: state.url } });
+    return false;
   }
-
-  canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean> {
-
-    const storedUser = JSON.parse(localStorage.getItem("user")!);
-    if (storedUser) {
-      this.authService.currentUser$.next(storedUser)
-    }
-    else{
-      this.authService.currentUser$.next(null!)
-    }
-
-    return this.authService.currentUser$.pipe(
-      map(user => {
-        
-        if (!user) {
-          this.toast.error("Пользователь не авторизован");
-          this.router.navigate(["/sign"], { queryParams: { returnUrl: state.url } });
-          return false;
-        }
-        
-        return true;
-      })
-
-    );
-  }
-}
-```
-
-# Предупреждение об несохраненных изменениях
-
-prevent-unsaved-changed.guard.ts
-```ts
-import { CanDeactivateFn } from '@angular/router';
-import { HomeComponent } from '../app/home/home.component';
-
-export const preventUnsavedChangesGuard: CanDeactivateFn<HomeComponent> = (component:HomeComponent) => {
-
-//   if(component.editForm.dirty){
-//     return confirm("Вы хотите продолжить?")
-//   }
-
-    return true;
+  return true;
 };
 ```
 
-# Включение защитников на маршруты компонентов
+# Включение защитника на маршрут `users`:
 
 app.routes.ts
 
 ```ts
 export const routes: Routes = [
-
-    {
-        path:'',
-        runGuardsAndResolvers: "always",
-        canActivate:[authGuard],
-        children:[
-            { path: 'profile', component: HomeComponent},
-            { path: 'user/edit', component: HomeComponent, canDeactivate:[preventUnsavedChangesGuard]},
-            { path: 'users', component: UsersComponent },
-    
-        ]
-    },
-
-    { path: 'header', component: HeaderComponent },
-    { path: 'users/:id', component: ProfileComponent },
-    { path: 'home', component: HomeComponent },
-    { path: 'auth', component: AuthComponent },
-    { path: 'sign', component: SignComponent },
-    { path: '', component: HomeComponent },
+    { path: 'sign', component: Sign },
+    { path: 'auth', component: Auth },
+    { path: 'users', component: Users, canActivate: [authGuard] },
+    { path: 'home', component: Home },
+    { path: '', component: Home },
 ];
 ```
+- теперь перейдите по прямой ссылкее на маршрут `users`:
+
+<img alt="image" src="https://github.com/user-attachments/assets/6b16741b-30ed-43d2-89de-f261daffa4ad" />
+
+- должен сработать защитник `authGuard`:
+
+<img alt="image" src="https://github.com/user-attachments/assets/b40ef45e-7cc2-4fae-8da5-14b8415d7165" />
+
+
+# Предупреждение об несохраненных изменениях
+
+- создайте нового защитника
+
+prevent-unsaved-changed.guard.ts
+```ts
+export const preventUnsavedChangesGuard: CanDeactivateFn<Sign> = (component: Sign) => {
+  if (component.signForm.dirty) {
+    return confirm('Вы хотите продолжить?');
+  }
+  return true;
+};
+```
+
+# Включение защитника на маршрут `sign`:
+
+app.routes.ts
+
+```ts
+export const routes: Routes = [
+    { path: 'sign', component: Sign, canDeactivate: [preventUnsavedChangesGuard]},
+    { path: 'auth', component: Auth },
+    { path: 'users', component: Users, canActivate: [authGuard] },
+    { path: 'home', component: Home },
+    { path: '', component: Home },
+];
+```
+- теперь при попытке уйти с формы регистрации пользователя будет выводиться предупредительное сообщение:
+
+<img alt="image" src="https://github.com/user-attachments/assets/8527ac79-4f41-4af8-9051-40345e17110e" />
+

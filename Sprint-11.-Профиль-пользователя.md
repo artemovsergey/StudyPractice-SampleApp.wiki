@@ -86,3 +86,9 @@ profile.scss
 }
 ```
 
+- защитите маршрут
+
+app.routes.ts
+```ts
+{ path: 'users/:id', component: Profile, canActivate: [authGuard] }
+```

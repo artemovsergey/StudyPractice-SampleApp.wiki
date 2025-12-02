@@ -58,10 +58,7 @@ dataSource = new MatTableDataSource<User>([]);
 imports: [CommonModule, MatTableModule, MatSortModule]
 ``` 
 
-
-
-
-
+<img alt="sprint12_1" src="https://github.com/user-attachments/assets/e74dc302-5ac7-4084-8dfb-ec7c71b85ced" />
 
 
 # Пагинация. Настройка постраничного просмотра на фронтенде
@@ -93,6 +90,7 @@ imports: [CommonModule, MatTableModule, MatSortModule, MatPaginatorModule]
 
 - проверьте работу пагинатора
 
+<img alt="sprint12_2" src="https://github.com/user-attachments/assets/3aac4f69-6a50-4889-9033-fbbbadbadbc2" />
 
 
 # Поиск
@@ -212,3 +210,4 @@ currentUsers = signal<User[]>([])
 <h1>Пользователи: {{currentUsers().length}} из {{ users().length }}</h1>
 ```
 
+<img alt="sprint12_3" src="https://github.com/user-attachments/assets/71cb924f-e92c-4a0a-a966-f534799ba1e6" />

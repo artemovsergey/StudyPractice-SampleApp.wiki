@@ -1,57 +1,36 @@
-# Обновление header
+
+- добавьте в шаблон компонента `header` меню:
 
 header.component.html
 ```ts
-<mat-toolbar color="primary" class="header">
+  <button mat-button [matMenuTriggerFor]="menu" style="margin-left: auto">
+    {{ authService.currentUser()?.login }}
+  </button>
 
-	<button [routerLink]="['/']" mat-button>
-		<mat-icon>home</mat-icon>
-		Home
-	</button>		
-
-	<button *ngIf="authService.currentUser$ | async" [routerLink]="['/users']" mat-button>
-		<mat-icon>people</mat-icon>
-		Пользователи
-	</button>
-
-	<!-- <button *ngIf="authService.currentUser$ | async" (click)="logout()" mat-button type="button">
-		<mat-icon>logout</mat-icon>
-		Выход
-	</button> -->
-
-	<button *ngIf="(authService.currentUser$ | async) == null" (click)="logout()" mat-button type="button">
-		<mat-icon>login</mat-icon>
-		Вход
-	</button>
-
-	<button *ngIf="(authService.currentUser$ | async) != null" mat-button [matMenuTriggerFor]="menu" style="margin-left: auto;">{{(authService.currentUser$ | async)?.id}}</button>
-	<mat-menu #menu="matMenu">
-		<button mat-menu-item [routerLink]="['/users',(authService.currentUser$ | async)?.id]" >Профиль</button>
-		<button mat-menu-item>Обновление</button>
-		<button *ngIf="authService.currentUser$ | async" (click)="logout()" mat-menu-item type="button">
-			<mat-icon>logout</mat-icon>
-			Выход
-		</button>
-
-	</mat-menu>
-
-
-</mat-toolbar>
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item [routerLink]="['/users', authService.currentUser()?.id]">Профиль</button>
+    <button mat-menu-item>Обновление</button>
+    <button (click)="authService.logout()" mat-menu-item type="button">
+      <mat-icon>logout</mat-icon>
+      Выход
+    </button>
+  </mat-menu>
 ```
+
+[](sprint11_1)
 
 # Создание профиля пользователя
 
-- создайте компонент profile
+- создайте компонент `profile`
 
 # Настройка маршрута
 
 app.routes.ts
 ```ts
-{ path: 'users/:id', component: ProfileComponent }
+{ path: 'users/:id', component: Profile }
 ```
 
-- для получения в компоненте профиля идентификатора из маршрута можно воспользоваться ActiveRouter:
-
+- для получения в компоненте профиля идентификатора из маршрута можно воспользоваться `ActiveRouter`:
 
 ```ts
   constructor(private route: ActivatedRoute) {
@@ -59,9 +38,6 @@ app.routes.ts
   }
 ```
 
-- для проверки напишите в шаблоне компонента профиля выведите id из маршрута
-```
-
-
+[](sprint11_2)
 
 

@@ -1,27 +1,41 @@
 # Сортировка
 
-- добавьте переменную в компонент users
+- добавьте переменную `_liveAnnouncer`  в компонент users
 
+users.ts
 ```ts
- private _liveAnnouncer = inject(LiveAnnouncer);
- @ViewChild(MatSort) sort!: MatSort;
+ _liveAnnouncer = inject(LiveAnnouncer);
 ```
+- добавьте переменную `matSort`
 
-- импорты
-
+users.ts
 ```ts
-import {MatSort, Sort, MatSortModule} from '@angular/material/sort';
-import { LiveAnnouncer } from '@angular/cdk/a11y';
+  // Используем setter для ViewChild
+  @ViewChild(MatSort) set matSort(sort: MatSort) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
 ```
+- создайте переменную источника данных
 
-- в хук жизненного цикла `ngAfterViewInit` добавьте:
+users.ts
+```ts
+dataSource = new MatTableDataSource<User>([]);
+```
+- измените метод `ngOnInit`:
 
 ```ts
-    this.dataSource.sort = this.sort;
+  ngOnInit() {
+    this.usersService.getAll().subscribe({
+      next: (v) => {console.log(v); this.users.set(v);  this.dataSource.data = v;},
+      error: (e) => console.error(e),
+      complete: () => console.info('complete'),
+    });
+  }
 ```
 
 - для работы сортировки добавьте метод
-
 
 ```ts
   announceSortChange(sortState: Sort) {
@@ -38,6 +52,17 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 
 - для каждого тега `th` добавьте новые атрибуты `mat-sort-header` и `sortActionDescription="Sort by id"`
 - сделайте так для все столбцов в таблице users
+- импортируйте модуль в `users`
+
+```ts
+imports: [CommonModule, MatTableModule, MatSortModule]
+``` 
+
+
+
+
+
+
 
 # Пагинация
 

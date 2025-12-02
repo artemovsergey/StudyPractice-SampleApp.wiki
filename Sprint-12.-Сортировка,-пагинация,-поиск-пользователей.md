@@ -64,31 +64,23 @@ imports: [CommonModule, MatTableModule, MatSortModule]
 
 
 
-# Пагинация
+# Пагинация. Настройка постраничного просмотра на фронтенде
 
-# Настройка постраничного просмотра
+- в компоненте `users` добавьте новые переменные:
 
-
-- в компоненте users добавьте новые переменные:
-
-```ts
-  dataSource = new MatTableDataSource<User>();
-  
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
+users.ts
+```ts  
+    @ViewChild(MatPaginator) set matPaginator(paginator: MatPaginator){
+    if (paginator) {
+      this.dataSource.paginator = paginator;
+    }
+  };
 ```
 
-- импорт модулей для работы пагинатора:
+- добавьте исмпорт модуля для работы пагинатора:
 
 ```ts
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-```
-
-- добавьте хук жизненного цикла ngAfterViewInit:
-
-```ts
-  ngAfterViewInit() {
-    this.dataSource.paginator = this.paginator;
-  }
+imports: [CommonModule, MatTableModule, MatSortModule, MatPaginatorModule]
 ```
 
 - в шаблоне добавьте тег для работы пагинатора:
@@ -99,34 +91,39 @@ import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
   </mat-paginator>
 ```
 
-- измените источник для таблицы пользователей в шаблоне на `dataSource`
-
 - проверьте работу пагинатора
 
-# Поиск
+
 
 # Поиск
 
-- добавьте переменную в компоннет users:
+- добавьте переменную `searchText` в компонент `users`:
 
 ```ts
 searchText: string = ""
 ```
 
 - в шаблоне создайте контейнер div с тегом input
-- сделайте у input тип search
-- c помощью ngModel осуществите привязку к свойству searchText
-- создайте в компоненте метод `search()` и привяжите его к событияю keyUp для тега input
-- создайте в компоненте метод `clearSearch()` и привяжите его к событияю search для тега input
-- добавьте на контейнер div класс scss с названием `search` (margin - 1rem, padding - 1rem)
+- сделайте у `input` тип `search`
+- импортируйте модуль `FormsModule`
+- c помощью `ngModel` осуществите привязку к свойству `searchText`
+- создайте в компоненте метод `search()` и привяжите его к событияю `keyUp` для тега input
+- создайте в компоненте метод `clearSearch()` и привяжите его к событияю `search` для тега input
+- добавьте на контейнер div класс:
 
+```scss
+.search {
+  margin: 1rem;
+  padding: 1rem;
+}
+```
 
 - реализация метода search:
 
 ```ts
   search() {
     console.log(this.searchText)
-    var result = this.users.filter(u => (u.login).includes(this.searchText))
+    var result = this.users().filter(u => (u.login).includes(this.searchText))
     this.dataSource.data = result
   }
 ```
@@ -135,19 +132,8 @@ searchText: string = ""
 
 ```ts
   clearSearch() {
-    this.dataSource.data = this.users.filter(u => (u.login).includes(""))
-  }
-```
-
-- переделайте метод ngOnInit для начальной реализации поиска:
-
-```ts
-  ngOnInit() {
-    this.userService.getAll().subscribe({
-      next: (r => {this.dataSource.data = r; this.users = r}),
-      error: (e => console.log(e)),
-      complete: (() => console.log("Операция завершена"))
-    })
+    this.dataSource.data = this.users().filter((u) => u.login.includes(''));
+    this.searchText = '';
   }
 ```
 
@@ -169,9 +155,60 @@ searchText: string = ""
     </mat-form-field>
 ```
 
+- стили
+
+users.scss
+```scss
+button{
+   margin-right: 1rem;
+}
+```
+
 - проверьте итоговые импорты для компонента users
 
 ```ts
-  imports: [MatIconModule, MatButtonModule, MatInputModule, FormsModule, MatTableModule, MatPaginatorModule]
+imports: [MatInputModule, MatIconModule, MatFormFieldModule, FormsModule, CommonModule, MatTableModule, MatSortModule, MatPaginatorModule]
+```
+
+# Вывод количества текущих пользователей
+
+- добавьте переменную
+
+```ts
+currentUsers = signal<User[]>([])
+```
+
+- при создании компонента обновите значение `currentUsers`
+
+```ts
+  ngOnInit() {
+    this.usersService.getAll().subscribe({
+      next: (v) => {
+        console.log(v);
+        this.users.set(v);
+        this.currentUsers.set(v);
+        this.dataSource.data = v;
+      },
+      error: (e) => console.error(e),
+      complete: () => console.info('complete'),
+    });
+  }
+```
+
+- обновите метод поиска
+
+```ts
+  search() {
+    console.log(this.searchText);
+    var result = this.users().filter((u) => u.login.includes(this.searchText));
+    this.currentUsers.set(result)
+    this.dataSource.data = this.currentUsers();
+  }
+```
+
+- в шаблоне компонента users обновите количество текущих пользователей
+
+```ts
+<h1>Пользователи: {{currentUsers().length}} из {{ users().length }}</h1>
 ```
 

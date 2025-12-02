@@ -19,7 +19,8 @@ header.component.html
   </mat-menu>
 ```
 
-[](sprint11_1)
+<img alt="sprint11_1" src="https://github.com/user-attachments/assets/47a68bb1-9ccd-4899-a62f-5b017d59a2cb" />
+
 
 # Создание профиля пользователя
 
@@ -40,7 +41,7 @@ app.routes.ts
   }
 ```
 
-[](sprint11_2)
+<img alt="sprint11_2" src="https://github.com/user-attachments/assets/6efc2e0e-142b-4a2d-b0c3-649ff5976335" />
 
 - обновите компонента `profile` для получение с API пользователя по id
 
@@ -88,9 +89,16 @@ profile.scss
 }
 ```
 
+<img alt="sprint11_3" src="https://github.com/user-attachments/assets/6ea2e6bf-21df-455c-aa38-d26b619651b6" />
+
+
 - защитите маршрут
 
 app.routes.ts
 ```ts
 { path: 'users/:id', component: Profile, canActivate: [authGuard] }
 ```
+
+<img alt="sprint11_4" src="https://github.com/user-attachments/assets/b44abd60-463c-4c2c-98e7-4b3bcc7f9ff0" />
+
+

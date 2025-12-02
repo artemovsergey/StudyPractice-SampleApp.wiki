@@ -30,7 +30,7 @@ app.routes.ts
 { path: 'users/:id', component: Profile }
 ```
 
-- для получения в компоненте профиля идентификатора из маршрута можно воспользоваться `ActiveRouter`:
+- для получения в компоненте `profile` идентификатора из маршрута можно воспользоваться `ActiveRouter`:
 
 ```ts
   constructor(private route: ActivatedRoute) {
@@ -40,4 +40,49 @@ app.routes.ts
 
 [](sprint11_2)
 
+- обновите компонента `profile` для получение с API пользователя по id
+
+profile.ts
+```ts
+export class Profile implements OnInit {
+  
+  public profileUser = signal<User | null>(null)
+  usersService = inject(UsersService)
+
+  constructor(private route: ActivatedRoute) {
+    const id = this.route.snapshot.paramMap.get('id'); // Получаем id из URL
+    console.log(id);
+  }
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id')
+    this.usersService.get(Number(id)).subscribe({
+      next: (r) => {console.log(r); this.profileUser.set(r)},
+      error: (e) => console.log(e)
+    })
+  }
+}
+```
+
+- в шаблоне компонента профиля пользователя выведите пользователя
+
+profile.html
+```ts
+<div class="profile">
+  @if(profileUser() != null){
+  <p> Profile User:  {{ profileUser()?.login }}</p>
+  }@else{
+  <p>Нет пользователя по идентификатору </p>
+  }
+</div>
+```
+
+- стили 
+
+profile.scss
+```ts
+.profile{
+    padding: 1rem;
+}
+```
 

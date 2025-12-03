@@ -92,12 +92,7 @@ export class AddUserDialog {
 - создайте кнопку для добавления пользователя в компоненте `users`
 
 ```
-  <button matTooltip="Добавить пользователя"
-          mat-flat-button
-          color="primary"
-          type="button">
-    <mat-icon>add</mat-icon>
-  </button>
+<button matButton="elevated">Создать</button>
 ```
 
 - добавьте событие `(click)` по кнопке для привязки метода `addUser`:
@@ -212,7 +207,7 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
     }
 ```
 
-- обновление в контроллере `UsersController`
+## Обновление в контроллере `UsersController`
 
 ```csharp
 [SwaggerOperation(
@@ -234,8 +229,15 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
     }
 ```
 
+## Обновление на фронтенде
 
 - создайте компонент `edit-user.ts`: `ng g c editUser`
+- создайте маршрут `edit/:id` и примените к нему защитник `authGuard`
+- добавьте в компоненте `header` переход на компонент обновления `edit-user`
+
+```ts
+<button mat-menu-item [routerLink]="['/edit', authService.currentUser()?.id]">Обновление</button>
+```
 
 - в шаблоне `edit-user`
 

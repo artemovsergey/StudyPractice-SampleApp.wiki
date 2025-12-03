@@ -371,3 +371,11 @@ this.messageService.message("Пользователь обновлен")
 - создайте отдельный сервис `message.service.ts`, который будет отвечать за формирование сообщений
 
 <img alt="image" src="https://github.com/user-attachments/assets/6650bcd0-3a2c-4278-960f-19218974c92c" />
+
+
+# Commit
+
+- git add -A
+- git commit - m "Выполнен sprint13: Добавление, удаление и обновление"
+- git switch master
+- git rebase sprint13

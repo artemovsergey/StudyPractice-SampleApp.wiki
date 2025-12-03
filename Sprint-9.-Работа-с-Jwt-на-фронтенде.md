@@ -86,4 +86,4 @@ provideHttpClient(withInterceptors([errorInterceptor, loadingInterceptor, jwtInt
 - git add -A
 - git commit - m "Выполнен sprint9: Работа с jwt на фронтенде"
 - git switch master
-- git rebase sprint4
+- git rebase sprint9

@@ -225,6 +225,11 @@ app.config.ts
 <img alt="image" src="https://github.com/user-attachments/assets/a2261775-cf15-4755-8c8f-d0cc7f70c423" />
 
 
+# Commit
 
+- git add -A
+- git commit - m "Выполнен sprint7: Обработка ошибок на фронтенде и бекенде"
+- git switch master
+- git rebase sprint4
 
 

@@ -557,3 +557,11 @@ dotnet nuget locals all --clear
 dotnet dev-certs https --check --trust
 ```
 Или удалите `nuget.config` и перезагрузите проект.
+
+# Настройка .gitconfig для push на github
+```
+[http]
+ postBuffer = 157286400
+ proxy="http://gate-espd.scc:3128"
+ sslVerify = false
+```

@@ -196,4 +196,176 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 <img alt="image" src="https://github.com/user-attachments/assets/2e5affdf-fc35-4848-b82e-a4dca55805d8" />
 
 
+# Обновление
 
+## Обновление в репозитории `UserRepository`
+
+```Csharp
+    public User EditUser(User editedUser, int id)
+    {
+        if (_db.Users.Find(id) == null)
+            throw new Exception($"Нет пользователя с id={id}");
+
+        _db.Users.Update(editedUser);
+        _db.SaveChanges();
+        return editedUser;
+    }
+```
+
+- обновление в контроллере `UsersController`
+
+```csharp
+[SwaggerOperation(
+        Summary = "Обновление пользователя",
+        Description = "Возвращает отредактированного пользователя",
+        OperationId = "UpdateUser"
+    )]
+    [SwaggerResponse(200, "Пользователь обновлен успешно", typeof(EditUserDto))]
+    [SwaggerResponse(500, "Пользователь не найден")]
+    [HttpPut]
+    public ActionResult<User> UpdateUser(EditUserDto editUserDto)
+    {
+        var currentUser = _repo.FindUserById(editUserDto.Id);
+
+        currentUser.Name = editUserDto.Name;
+        currentUser.Login = editUserDto.Login;
+
+        return Ok(_repo.EditUser(currentUser, currentUser.Id));
+    }
+```
+
+
+- создайте компонент `edit-user.ts`: `ng g c editUser`
+
+- в шаблоне `edit-user`
+
+edit-user.html
+```html
+<div class="editUser">
+  <h1 style="font-size: 2rem; color: #3f51b5; font-weight: 500">Обновление</h1>
+  <form (ngSubmit)="edit()">
+    <p>
+      <mat-form-field>
+        <mat-label>Имя</mat-label>
+        <input
+          matInput
+          name="name"
+          type="text"
+          form
+          [(ngModel)]="editUser().name"
+          autocomplete="off"
+        />
+      </mat-form-field>
+    </p>
+    <p>
+      <mat-form-field>
+        <mat-label>Логин</mat-label>
+        <input
+          matInput
+          name="login"
+          type="text"
+          form
+          [(ngModel)]="editUser().login"
+          autocomplete="off"
+        />
+      </mat-form-field>
+    </p>
+    
+    <button
+      [disabled]="!editUser().login || !editUser().name"
+      mat-flat-button
+      color="primary"
+      type="submit"
+    >
+      <mat-icon> update </mat-icon>
+      Сохранить
+    </button>
+  </form>
+</div>
+
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/add3c7b1-7d33-4d4c-a30c-b2e581a0aa4e" />
+
+- компонент `edit-user`
+
+```ts
+@Component({
+  selector: 'app-edit-user',
+  imports: [MatButtonModule, CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatIconModule],
+  templateUrl: './edit-user.html',
+  styleUrl: './edit-user.scss',
+})
+export class EditUser implements OnInit {
+  public editUser = signal<User>({
+    id: 0,
+    name: '',
+    login: '',
+    password: '',
+    token: ''
+  });
+  public usersService = inject(UsersService)
+  public messageService = inject(MessageService)
+
+  constructor(private route: ActivatedRoute) {
+    const id = this.route.snapshot.paramMap.get('id'); // Получаем id из URL
+    console.log(id);
+  }
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    this.usersService.get(Number(id)).subscribe({
+      next: (r) => {
+        console.log(r);
+        this.editUser.set(r);
+      },
+      error: (e) => console.log(e),
+    });
+  }
+
+  edit() {
+    this.usersService.update(this.editUser()).subscribe({
+      next: (r) => this.messageService.message("Пользователь обновлен"),
+      error: (e) => console.log(e)
+    })
+  }
+}
+```
+
+- стили
+
+```edit-user.scss
+:host{
+    flex: 1;
+    display: flex;
+}
+
+.editUser{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    justify-content: center;
+    align-items: center;
+
+    & form{
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: max-content;
+    }
+}
+```
+
+# Задание
+
+При обновлении на экране показываетя сообщение об успешном обновлении данных пользователя (логин и имя)
+
+```ts
+this.messageService.message("Пользователь обновлен")
+```
+
+- посмотрите как выводилось сообщение в компоненте `sign`
+- создайте отдельный сервис `message.service.ts`, который будет отвечать за формирование сообщений
+
+<img alt="image" src="https://github.com/user-attachments/assets/6650bcd0-3a2c-4278-960f-19218974c92c" />

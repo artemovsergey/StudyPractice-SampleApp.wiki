@@ -1,4 +1,4 @@
-# Добавление пользователей
+# Добавление
 
 - создайте новый компонент `addUserDialog` для добавления пользователя в виде модального окна `ng g c addUserDialog`
 
@@ -140,7 +140,7 @@ export class AddUserDialog {
 
 <img alt="image" src="https://github.com/user-attachments/assets/95863f36-ff3b-4cee-afc9-9887c579fafa" />
 
-# Удаление пользователей 
+# Удаление 
 
 - в таблице пользователей добавьте новую секцию
 

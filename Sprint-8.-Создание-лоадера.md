@@ -102,3 +102,9 @@ app.component.html
 
 <img alt="image" src="https://github.com/user-attachments/assets/98841a41-2b6f-40dd-8f09-07dbaf0865ec" />
 
+# Commit
+
+- git add -A
+- git commit - m "Выполнен sprint4: Создание лоадера"
+- git switch master
+- git rebase sprint4

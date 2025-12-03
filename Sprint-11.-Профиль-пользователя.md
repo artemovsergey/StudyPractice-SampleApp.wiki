@@ -101,4 +101,9 @@ app.routes.ts
 
 <img alt="sprint11_4" src="https://github.com/user-attachments/assets/b44abd60-463c-4c2c-98e7-4b3bcc7f9ff0" />
 
+# Commit
 
+- git add -A
+- git commit - m "Выполнен sprint11: Профиль пользователя"
+- git switch master
+- git rebase sprint11

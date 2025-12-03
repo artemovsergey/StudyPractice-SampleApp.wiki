@@ -193,7 +193,7 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 
 # Обновление
 
-## Обновление в репозитории `UserRepository`
+## Обновление в репозитории UserRepository
 
 ```Csharp
     public User EditUser(User editedUser, int id)
@@ -207,7 +207,7 @@ app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
     }
 ```
 
-## Обновление в контроллере `UsersController`
+## Обновление в контроллере UsersController
 
 ```csharp
 [SwaggerOperation(

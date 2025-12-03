@@ -230,6 +230,6 @@ app.config.ts
 - git add -A
 - git commit - m "Выполнен sprint7: Обработка ошибок на фронтенде и бекенде"
 - git switch master
-- git rebase sprint4
+- git rebase sprint7
 
 

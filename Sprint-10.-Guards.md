@@ -75,3 +75,9 @@ export const routes: Routes = [
 
 <img alt="image" src="https://github.com/user-attachments/assets/8527ac79-4f41-4af8-9051-40345e17110e" />
 
+# Commit
+
+- git add -A
+- git commit - m "Выполнен sprint10: Защитники маршрутов"
+- git switch master
+- git rebase sprint10

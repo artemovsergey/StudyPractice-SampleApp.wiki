@@ -211,3 +211,11 @@ currentUsers = signal<User[]>([])
 ```
 
 <img alt="sprint12_3" src="https://github.com/user-attachments/assets/71cb924f-e92c-4a0a-a966-f534799ba1e6" />
+
+
+# Commit
+
+- git add -A
+- git commit - m "Выполнен sprint12: Сортировка, пагинация и поиск"
+- git switch master
+- git rebase sprint12

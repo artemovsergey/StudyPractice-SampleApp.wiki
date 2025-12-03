@@ -105,6 +105,6 @@ app.component.html
 # Commit
 
 - git add -A
-- git commit - m "Выполнен sprint4: Создание лоадера"
+- git commit - m "Выполнен sprint8: Создание лоадера"
 - git switch master
-- git rebase sprint4
+- git rebase sprint8

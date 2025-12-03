@@ -1,105 +1,95 @@
 # Добавление пользователей
 
-- добавьте в сервис UserService наблюдаемый поток `users$`
+- создайте новый компонент `addUserDialog` для добавления пользователя в виде модального окна `ng g c addUserDialog`
 
-```ts
-users$ = new BehaviorSubject<User[]>([])
-```
+- в шаблоне компонента `addUserDialog`
 
-- в хуке ngOnit выполните подпику на данный поток
-
-```
-this.userService.users$.subscribe()
-```
-
-
-
-- создайте новый компонент для добавления пользователя в виде модального окна `ng g c addUserDialog`
-
-- в шаблоне компонента
-
+add-user-dialog.html
 ```html
-<h2 mat-dialog-title> Создание пользователя </h2>
+<h2 mat-dialog-title>Создание пользователя</h2>
 
 <mat-dialog-content>
-
-<div style="display: flex">
-  <form #empForm="ngForm">
-    
-    <mat-form-field>
+  <div style="display: flex">
+    <form #empForm="ngForm">
+      <mat-form-field>
         <mat-label>Логин</mat-label>
-        <input matInput
-               required
-               type="text"
-               name="fio"
-               #fio="ngModel"
-               [(ngModel)]="currentUser.login"
-               >    
-    </mat-form-field>
-  
-  
-    <!-- Уведомление пользователя -->
-    <div *ngIf="fio.invalid && (fio.dirty || fio.touched)">
-      <div *ngIf="fio.errors?.['required']">ФИО обязательно для заполнения.</div>
-      <div *ngIf="fio.errors?.['minlength']">ФИО должно содержать минимум 3 символа.</div>
-      <div *ngIf="fio.errors?.['maxlength']">ФИО должно содержать не более 100 символов.</div>
-    </div>
+        <input
+          matInput
+          required
+          type="text"
+          name="fio"
+          #fio="ngModel"
+          [(ngModel)]="currentUser.login"
+          autocomplete="off"
+        />
+      </mat-form-field>
 
-  </form>  
-</div>
-
+      <mat-form-field>
+        <mat-label>Пароль</mat-label>
+        <input
+          matInput
+          required
+          type="password"
+          name="password"
+          #fio="ngModel"
+          [(ngModel)]="currentUser.password"
+          autocomplete="off"
+        />
+      </mat-form-field>
+    </form>
+  </div>
 </mat-dialog-content>
 
 <mat-dialog-actions>
-  <button mat-stroked-button color="primary" (click) = "cancell()" cdkFocusInitial>Cancel</button>
-  <button type="submit" mat-flat-button color="primary" [disabled]="empForm.invalid"  (click) = "ok()">Ok</button>
+  <button matButton="outlined" color="primary" (click)="cancell()" cdkFocusInitial>Cancel</button>
+  <button type="submit" mat-flat-button color="primary" [disabled]="empForm.invalid" (click)="ok()">
+    Ok
+  </button>
 </mat-dialog-actions>
 ```
 
 - в компоненте для добавления пользователя
 
+add-user-dialog.ts
 ```ts
-import { Component, inject } from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog'
-import { User } from '../../models/user';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-
-
 @Component({
   selector: 'app-add-user-dialog',
-  imports: [MatButtonModule, MatInputModule, MatFormFieldModule, MatDialogModule, CommonModule, FormsModule, MatButtonModule],
-  templateUrl: './add-user-dialog.component.html',
-  styleUrl: './add-user-dialog.component.scss'
+  imports: [
+    MatButtonModule,
+    MatInputModule,
+    MatFormFieldModule,
+    MatDialogModule,
+    CommonModule,
+    FormsModule,
+    MatButtonModule,
+  ],
+  templateUrl: './add-user-dialog.html',
+  styleUrl: './add-user-dialog.scss',
 })
-export class AddUserDialogComponent {
-
-  dialogRef = inject(MatDialogRef<AddUserDialogComponent>)
-  data = inject<any[]>(MAT_DIALOG_DATA)
+export class AddUserDialog {
+  dialogRef = inject(MatDialogRef<AddUserDialog>);
+  data = inject<any[]>(MAT_DIALOG_DATA);
 
   currentUser: User = {
     id: 0,
-    login: ' ',
-    name: ' '
-  }
+    login:'',
+    password:'',
+    name:'',
+    token:'',
+  };
 
   ok() {
-    console.log("Передан сотрудник: ", this.currentUser)
-    this.dialogRef.close(this.currentUser)
+    console.log('Передан: ', this.currentUser);
+    this.dialogRef.close(this.currentUser);
   }
-  
+
   cancell() {
-    this.dialogRef.close()
+    this.dialogRef.close();
   }
-
 }
-
 ```
 
-- создайте кнопку для добавления пользователя в компоненте users
+- создайте кнопку для добавления пользователя в компоненте `users`
 
 ```
   <button matTooltip="Добавить пользователя"
@@ -110,24 +100,45 @@ export class AddUserDialogComponent {
   </button>
 ```
 
-- добавьте событие по кнопке для привязки метода `addUser`:
+- добавьте событие `(click)` по кнопке для привязки метода `addUser`:
 
 - логика метода 
 
 ```ts
-  addUser(){
-    const dialogRef = this.dialog.open(
-      AddUserDialogComponent,
-      {data: [], autoFocus: true, height: 'auto', width: '50%',maxWidth:'100vw'}
-    );
+  addUser() {
+    const dialogRef = this.dialog.open(AddUserDialog, {
+      data: [],
+      autoFocus: true,
+      height: 'auto',
+      width: '50%',
+      maxWidth: '100vw',
+    });
 
-    dialogRef.afterClosed().subscribe(result => { 
-      this.users.push(result)
-      this.dataSource.data = this.users;
-      this.userService.users$.next(this.users)
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result as User) {
+        console.log(result);
+
+        this.usersService.create(result).subscribe({
+          next: (v) => console.log(v),
+          error: (e) => console.log(e),
+        });
+
+        this.usersService.getAll().subscribe({
+          next: (v) => {
+            console.log(v);
+            this.users.set(v);
+            this.currentUsers.set(v);
+            this.dataSource.data = v;
+          },
+          error: (e) => console.error(e),
+          complete: () => console.info('complete'),
+        });
+      }
     });
   }
 ```
+
+<img alt="image" src="https://github.com/user-attachments/assets/95863f36-ff3b-4cee-afc9-9887c579fafa" />
 
 # Удаление пользователей 
 
@@ -147,17 +158,42 @@ export class AddUserDialogComponent {
     </ng-container>
 ```
 
+- добавьте новый столбец в таблицу
+
+```ts
+displayedColumns: string[] = ['id', 'login','delete'];
+```
+
 - логика метода по удалению
 
 ```
-  delete(user:any) {
-    console.log(`delete ${user.login}`)
-    this.users = this.users.filter(u => u.id != user.id)
-    this.dataSource.data = this.users;
-    this.userService.users$.next(this.users)
+  delete(user: any) {
+    console.log(`delete ${user.login}`);
+    
+    this.usersService.del(user.id).subscribe({
+      next: (v) => console.log(v),
+      error: (e) => console.log(e),
+    });
+
+    this.usersService.getAll().subscribe({
+      next: (v) => { this.users.set(v), this.currentUsers.set(v), this.dataSource.data = v},
+      error: (e) => console.log(e),
+    });
   }
 ```
 
-**Задание**: переделайте методы добавления и удаления пользователй в базу данных 
+- но при удалении пользателя вы можете столкнуться с ошибкой CORS снова
+
+> Access to XMLHttpRequest at 'http://localhost:5083/api/Users/5' from origin 'http://localhost:4200' has been blocked by CORS policy: Method DELETE is not allowed by Access-Control-Allow-Methods in preflight response.
+
+- добавьте разрешения в CORS
+
+Program.cs
+```csharp
+app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/2e5affdf-fc35-4848-b82e-a4dca55805d8" />
+
 
 

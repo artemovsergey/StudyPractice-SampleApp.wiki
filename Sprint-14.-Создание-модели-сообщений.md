@@ -37,6 +37,7 @@ public DbSet<Micropost> Microposts { get; set; }
 
 - в базе данных создастся таблица `Microposts`
 
+<img alt="sprint14_1" src="https://github.com/user-attachments/assets/b26bfad4-3139-4187-b14d-71407b304bf2" />
 
 ## Dto
 

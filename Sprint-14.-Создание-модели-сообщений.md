@@ -176,6 +176,34 @@ case DbUpdateException dbUpdateEx:
                 break;
 ```
 
+## FluentValidationService
+
+- создайте `FluentValidationService` в папке `Validations`:
+
+FluentValidationService.cs
+```csharp
+public static class FluentValidationServices
+{
+    public static IServiceCollection AddFluentValidationServices(this IServiceCollection services)
+    {
+        ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Continue;
+        ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
+
+        services.AddValidatorsFromAssemblyContaining<Program>();
+
+        return services;
+    }
+}
+```
+- подключите сервиc
+
+Program.cs
+```csharp
+builder.Services.AddFluentValidationServices();
+```
+
+**Замечание**: после подлючения сервиса, удалите все предыдущие подключения валидаторов из Program
+
 
 # Задание
 - реализуйте все методы CRUD для контроллера, чтобы он стал REST-контроллером

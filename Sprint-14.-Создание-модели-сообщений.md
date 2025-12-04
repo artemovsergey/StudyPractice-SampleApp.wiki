@@ -265,4 +265,9 @@ case DbUpdateException dbUpdateEx:
                 break;
 ```
 
+# Задание: 
+
+- защитите методы контроллера `MicropostController` атрибутом `[Authorize]`
+
+
 # Commit

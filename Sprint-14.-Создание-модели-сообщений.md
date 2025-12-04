@@ -123,7 +123,60 @@ public class MicropostsController(IMicropostRepository repo) : ControllerBase
 }
 ```
 
-# Задание
+# Валидация модели
 
+- установите пакет `FluentValidation.AspNetCore`
+
+- создайте валидатор `MicropostValidator`:
+
+MicropostValidator.cs
+```csharp
+public class MicropostValidator : AbstractValidator<Micropost>
+{
+    public MicropostValidator() =>
+        RuleFor(m => m.Content)
+            .NotEmpty()
+            .WithMessage("Сообщение не может быть пустым")
+            .Length(1, 140)
+            .WithMessage("Сообщение должно быть от 2 до 140 символов");
+}
+```
+
+- зарегистрируйте валидатор
+
+Program.cs
+```csharp
+builder.Services.AddValidatorsFromAssemblyContaining<MicropostValidator>();
+```
+
+**Примечание**: валидатор будет работать автоматически при создании сообщения в контроллере
+
+- добавьте обработку исключения `DbUpdateException` в `ExceptionHandlerMiddleware`:
+
+```chsarp
+case DbUpdateException dbUpdateEx:
+                // Если это DbUpdateException, проверяем его InnerException
+                if (dbUpdateEx.InnerException is Npgsql.PostgresException pgEx)
+                {
+                    httpStatusCode = HttpStatusCode.BadRequest;
+                    message = "Database error occurred";
+
+                    if (pgEx.SqlState == "23503")
+                    {
+                        message = "Foreign key constraint violation. The referenced record does not exist.";
+                    }
+
+                    messagedetail = pgEx.Message;
+                    break;
+                }
+                // Если не PostgresException, обрабатываем как общую ошибку БД
+                httpStatusCode = HttpStatusCode.BadRequest;
+                message = "Error occurred while saving data";
+                messagedetail = dbUpdateEx.Message;
+                break;
+```
+
+
+# Задание
 - реализуйте все методы CRUD для контроллера, чтобы он стал REST-контроллером
 - сделай аннотации Swagger для каждого endpoint в контроллере

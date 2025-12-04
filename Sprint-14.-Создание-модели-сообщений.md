@@ -37,6 +37,21 @@ public DbSet<Micropost> Microposts { get; set; }
 
 - в базе данных создастся таблица `Microposts`
 
+
+## Dto
+
+- создайте `MicropostDto`:
+
+```csharp
+public record MicropostDto(string Content, int UserId);
+```
+
+- создайте `EditMicropostDto`:
+```csharp
+public record EditMicropostDto(string Content);
+```
+
+
 - создайте интерфейс `IMicropostRepository`
 
 IMicropostRepository.cs
@@ -67,7 +82,7 @@ public class MicropostRepository(SampleAppContext db) : IMicropostRepository
     public Micropost FindMicropostById(int id)
     {
         var post = db.Microposts.Find(id);
-        return post != null ? post : throw new Exception($"Нет сообщения c id = {id}");
+        return post != null ? post : throw new NotFoundException($"Нет сообщения c id = {id}");
     }
 
     public Micropost DeleteMicropost(int id)
@@ -120,18 +135,72 @@ public class MicropostsController(IMicropostRepository repo) : ControllerBase
     {
         return Ok(repo.GetMicroposts());
     }
+
+    [SwaggerOperation(
+        Summary = "Создание сообщения",
+        Description = "Возвращает сообщение",
+        OperationId = "CreateMicroposts"
+    )]
+    [SwaggerResponse(201, "Сообщение успешно создано", typeof(Micropost))]
+    [HttpPost]
+    public ActionResult<List<Micropost>> CreateMicroposts(MicropostDto postDto)
+    {
+        var post = new Micropost() { Content = postDto.Content, UserId = postDto.UserId };
+        return Created("", repo.CreateMicropost(post));
+    }
+
+    [SwaggerOperation(
+        Summary = "Поиск сообщения по id",
+        Description = "Возвращает объект сообщения Micropost",
+        OperationId = "GetMicropost"
+    )]
+    [SwaggerResponse(200, "Сообщение успешно найдено", typeof(Micropost))]
+    [SwaggerResponse(404, "Сообщение не найдено", typeof(ErrorResponse))]
+    [HttpGet("{id}")]
+    public ActionResult<Micropost> GetMicropost(int id)
+    {
+        var post = repo.FindMicropostById(id);
+        return Ok(post);
+    }
+
+    [SwaggerOperation(
+        Summary = "Обновление сообщения по id и body",
+        Description = "Возвращает объект Micropost",
+        OperationId = "UpdateMicropost"
+    )]
+    [SwaggerResponse(200, "Сообщение успешно обновлено", typeof(Micropost))]
+    [SwaggerResponse(404, "Сообщение не найдено", typeof(ErrorResponse))]
+    [HttpPut("{id}")]
+    public ActionResult<Micropost> UpdateMicropost(EditMicropostDto editMicropostDto, int id)
+    {
+        var micropost = new Micropost() { Id = id, Content = editMicropostDto.Content };
+        return Ok(repo.EditMicropost(micropost, id));
+    }
+
+    [SwaggerOperation(
+        Summary = "Удаление сообщения по id",
+        Description = "Возвращает объект Micropost",
+        OperationId = "DeleteMicropost"
+    )]
+    [SwaggerResponse(200, "Сообщение успешно удалено", typeof(Micropost))]
+    [SwaggerResponse(404, "Сообщение не найдено", typeof(ErrorResponse))]
+    [HttpDelete("{id}")]
+    public ActionResult<Micropost> DeleteMicropost(int id)
+    {
+        return Ok(repo.DeleteMicropost(id));
+    }
+
 }
 ```
 
 # Валидация модели
 
 - установите пакет `FluentValidation.AspNetCore`
-
 - создайте валидатор `MicropostValidator`:
 
 MicropostValidator.cs
 ```csharp
-public class MicropostValidator : AbstractValidator<Micropost>
+public class MicropostValidator : AbstractValidator<MicropostDto>
 {
     public MicropostValidator() =>
         RuleFor(m => m.Content)
@@ -142,18 +211,38 @@ public class MicropostValidator : AbstractValidator<Micropost>
 }
 ```
 
-- зарегистрируйте валидатор
+## FluentValidationService
+
+- создайте `FluentValidationService` в папке `Validations`:
+
+FluentValidationService.cs
+```csharp
+public static class FluentValidationServices
+{
+    public static IServiceCollection AddFluentValidationServices(this IServiceCollection services)
+    {
+        ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Continue;
+        ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
+
+        services.AddValidatorsFromAssemblyContaining<Program>();
+        services.AddFluentValidationAutoValidation();
+
+        return services;
+    }
+}
+```
+- подключите сервиc
 
 Program.cs
 ```csharp
-builder.Services.AddValidatorsFromAssemblyContaining<MicropostValidator>();
+builder.Services.AddFluentValidationServices();
 ```
 
-**Примечание**: валидатор будет работать автоматически при создании сообщения в контроллере
+**Замечание**: валидатор будет работать автоматически при создании сообщения в контроллере, после подключения сервиса, удалите все предыдущие подключения валидаторов из Program
 
 - добавьте обработку исключения `DbUpdateException` в `ExceptionHandlerMiddleware`:
 
-```chsarp
+```csharp
 case DbUpdateException dbUpdateEx:
                 // Если это DbUpdateException, проверяем его InnerException
                 if (dbUpdateEx.InnerException is Npgsql.PostgresException pgEx)
@@ -176,35 +265,4 @@ case DbUpdateException dbUpdateEx:
                 break;
 ```
 
-## FluentValidationService
-
-- создайте `FluentValidationService` в папке `Validations`:
-
-FluentValidationService.cs
-```csharp
-public static class FluentValidationServices
-{
-    public static IServiceCollection AddFluentValidationServices(this IServiceCollection services)
-    {
-        ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Continue;
-        ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
-
-        services.AddValidatorsFromAssemblyContaining<Program>();
-
-        return services;
-    }
-}
-```
-- подключите сервиc
-
-Program.cs
-```csharp
-builder.Services.AddFluentValidationServices();
-```
-
-**Замечание**: после подключения сервиса, удалите все предыдущие подключения валидаторов из Program
-
-
-# Задание
-- реализуйте все методы CRUD для контроллера, чтобы он стал REST-контроллером
-- сделай аннотации Swagger для каждого endpoint в контроллере
+# Commit

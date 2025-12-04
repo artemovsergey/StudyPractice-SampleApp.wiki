@@ -269,5 +269,7 @@ case DbUpdateException dbUpdateEx:
 
 - защитите методы контроллера `MicropostController` атрибутом `[Authorize]`
 
-
-# Commit
+- git add -A
+- git commit - m "Выполнен sprint14: Создание модели сообщений Micropost"
+- git switch master
+- git rebase sprint14

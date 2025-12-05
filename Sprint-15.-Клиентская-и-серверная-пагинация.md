@@ -210,5 +210,5 @@ UsersController.cs
 # Задание
 
 - посмотрите документацию по уведомлениям https://material.angular.dev/components/snack-bar/styling
-- измените цвет уведомления на желтый
+- измените цвет уведомления на #3F51B5
 

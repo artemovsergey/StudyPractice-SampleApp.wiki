@@ -118,7 +118,7 @@ UsersController.cs
 ```
 - проверьте работу метода в Swagger
 
-![](images/sprint15_1.png)
+<img alt="spint15_1" src="https://github.com/user-attachments/assets/6bd23251-5233-46d0-a93a-3de72b2fd891" />
 
 
 ## Приминение метода на фронтенде
@@ -202,7 +202,7 @@ UsersController.cs
 </mat-paginator>
 ```
 
-![](images/sprint15_2.png)
+<img alt="spritn15_2" src="https://github.com/user-attachments/assets/6d4ee44c-968d-451d-9520-25b70a3552e1" />
 
 - в компоненте `users` обновите методе `addUser()` и `deleteUser()`, чтобы в них использовался метод `loadData()`
 - при добавлении или удалении пользователя покажите сообщение с помощью `message.service`

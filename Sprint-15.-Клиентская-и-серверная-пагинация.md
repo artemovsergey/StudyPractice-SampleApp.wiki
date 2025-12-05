@@ -205,3 +205,10 @@ UsersController.cs
 ![](images/sprint15_2.png)
 
 - в компоненте `users` обновите методе `addUser()` и `deleteUser()`, чтобы в них использовался метод `loadData()`
+- при добавлении или удалении пользователя покажите сообщение с помощью `message.service`
+
+# Задание
+
+- посмотрите документацию по уведомлениям https://material.angular.dev/components/snack-bar/styling
+- измените цвет уведомления на желтый
+

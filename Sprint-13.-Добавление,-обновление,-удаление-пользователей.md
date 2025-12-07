@@ -372,6 +372,10 @@ this.messageService.message("Пользователь обновлен")
 
 <img alt="image" src="https://github.com/user-attachments/assets/6650bcd0-3a2c-4278-960f-19218974c92c" />
 
+# Задание
+
+- при удалении пользователя спросите подтверждение
+
 
 # Commit
 

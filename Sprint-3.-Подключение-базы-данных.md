@@ -114,7 +114,7 @@ builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configu
 ```
 dotnet tool uninstall dotnet-ef --global
 dotnet new tool-manifest
-dotnet tool install dotnet-ef --version 9.0.0
+dotnet tool install dotnet-ef --version 9.0.0 --global
 ```
 
 В проекте API создайте первую миграцию.

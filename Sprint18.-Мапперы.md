@@ -37,3 +37,12 @@ public static class UserMapper
 ```
 
 **Замечание**: можно воспользоваться библиотекой `AutoMapper` для автоматизации перевода состояния моделей
+
+- теперь для вывода пользователей можно применить оператор `Select`:
+
+```cs
+    public ActionResult<List<UserDto>> GetUsers()
+    {
+        return Ok(_repo.GetUsers().Select(user => user.ToDto()));
+    }
+```

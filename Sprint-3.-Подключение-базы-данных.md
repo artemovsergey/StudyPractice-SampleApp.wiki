@@ -109,6 +109,14 @@ builder.Services.AddDbContext<SampleAppContext>(o => o.UseNpgsql(builder.Configu
 
 # Миграции
 
+- обновите инструмент для миграций
+
+```
+dotnet tool uninstall dotnet-ef --global
+dotnet new tool-manifest
+dotnet tool install dotnet-ef --version 9.0.0
+```
+
 В проекте API создайте первую миграцию.
 
 `dotnet-ef migrations add Init`

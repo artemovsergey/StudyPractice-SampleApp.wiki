@@ -131,6 +131,9 @@ app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 **Замечание**: Альтернатива использованию глобального обработчика ошибок - `Result Pattern`
 
+# Result Pattern
+
+
 # Commit
 
 - git add -A

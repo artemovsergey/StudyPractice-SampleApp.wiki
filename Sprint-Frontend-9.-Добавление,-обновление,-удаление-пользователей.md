@@ -181,53 +181,7 @@ displayedColumns: string[] = ['id', 'login','delete'];
 
 > Access to XMLHttpRequest at 'http://localhost:5083/api/Users/5' from origin 'http://localhost:4200' has been blocked by CORS policy: Method DELETE is not allowed by Access-Control-Allow-Methods in preflight response.
 
-- добавьте разрешения в CORS
-
-Program.cs
-```csharp
-app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
-```
-
-<img alt="image" src="https://github.com/user-attachments/assets/2e5affdf-fc35-4848-b82e-a4dca55805d8" />
-
-
-# Обновление
-
-## Обновление в репозитории UserRepository
-
-```Csharp
-    public User EditUser(User editedUser, int id)
-    {
-        if (_db.Users.Find(id) == null)
-            throw new Exception($"Нет пользователя с id={id}");
-
-        _db.Users.Update(editedUser);
-        _db.SaveChanges();
-        return editedUser;
-    }
-```
-
-## Обновление в контроллере UsersController
-
-```csharp
-[SwaggerOperation(
-        Summary = "Обновление пользователя",
-        Description = "Возвращает отредактированного пользователя",
-        OperationId = "UpdateUser"
-    )]
-    [SwaggerResponse(200, "Пользователь обновлен успешно", typeof(EditUserDto))]
-    [SwaggerResponse(500, "Пользователь не найден")]
-    [HttpPut]
-    public ActionResult<User> UpdateUser(EditUserDto editUserDto)
-    {
-        var currentUser = _repo.FindUserById(editUserDto.Id);
-
-        currentUser.Name = editUserDto.Name;
-        currentUser.Login = editUserDto.Login;
-
-        return Ok(_repo.EditUser(currentUser, currentUser.Id));
-    }
-```
+- разрешите ошибку на бекенде
 
 ## Обновление на фронтенде
 

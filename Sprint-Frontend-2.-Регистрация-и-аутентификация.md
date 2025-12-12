@@ -249,45 +249,6 @@ auth.scss
 
 <img alt="image" src="https://github.com/user-attachments/assets/6b0a3a5e-e05f-458a-9496-ff16ec7a6c0b" />
 
-# Создание метода авторизации в API
-
-- добавьте сингнатуру в интерфейс IUserRepository и метод `User FindUserByLogin(string login)`
-- реализуйте логику метода в `UserRepository`
-- создайте метод `POST /api/Users/Login` в `UsersController`.
-
-```Csharp
-    [HttpPost("Login")]
-    public ActionResult Login(UserDto userDto)
-    {
-        var user = _repo.FindUserByLogin(userDto.Login);
-        return CheckPasswordHash(userDto, user);
-    }
-```
-
-- проверку логики пароля вынесите в отдельный приватный метод, который поместите в `Users Controller`
-
-```Csharp
-private ActionResult CheckPasswordHash(UserDto userDto, User user)
-    {
-
-        using var hmac = new HMACSHA256(user.PasswordSalt);
-        var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(userDto.Password));
-
-        for (int i = 0; i < computedHash.Length; i++)
-        {
-            if (computedHash[i] != user.PasswordHash[i])
-            {
-                return Unauthorized($"Неправильный пароль");
-            }
-        }
-
-        return Ok(user);
-    }
-```
-
-- проверьте работу метода аутентификации по логину в swagger
-
-<img alt="image" src="https://github.com/user-attachments/assets/c7ab4f36-d13c-4dc5-ac0d-83ddd0f1e6f6" />
 
 # AuthService
 

@@ -2,6 +2,62 @@
 - создайте ветку `sprint4`
 
 
+# Авторизация
+
+
+
+# Создание метода авторизации в API
+
+- добавьте сингнатуру в интерфейс IUserRepository и метод `User FindUserByLogin(string login)`
+- реализуйте логику метода в `UserRepository`
+- создайте метод `POST /api/Users/Login` в `UsersController`.
+
+```Csharp
+    [HttpPost("Login")]
+    public ActionResult Login(UserDto userDto)
+    {
+        var user = _repo.FindUserByLogin(userDto.Login);
+        return CheckPasswordHash(userDto, user);
+    }
+```
+
+- проверку логики пароля вынесите в отдельный приватный метод, который поместите в `Users Controller`
+
+```Csharp
+private ActionResult CheckPasswordHash(UserDto userDto, User user)
+    {
+
+        using var hmac = new HMACSHA256(user.PasswordSalt);
+        var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(userDto.Password));
+
+        for (int i = 0; i < computedHash.Length; i++)
+        {
+            if (computedHash[i] != user.PasswordHash[i])
+            {
+                return Unauthorized($"Неправильный пароль");
+            }
+        }
+
+        return Ok(user);
+    }
+```
+
+- проверьте работу метода аутентификации по логину в swagger
+
+<img alt="image" src="https://github.com/user-attachments/assets/c7ab4f36-d13c-4dc5-ac0d-83ddd0f1e6f6" />
+
+---
+
+- добавьте разрешения в CORS
+
+Program.cs
+```csharp
+app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/2e5affdf-fc35-4848-b82e-a4dca55805d8" />
+
+
 - в проекте API создайте интерфейс `ITokenService`
 
 ```Csharp

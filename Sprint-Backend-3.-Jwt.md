@@ -401,6 +401,10 @@ dotnet user-jwts create
 Для продакшена используйте ручную генерацию через `System.IdentityModel.Tokens.Jwt`.
 
 
+# Идентификация данных по токену
+
+
+
 # Commit
 
 - git add -A

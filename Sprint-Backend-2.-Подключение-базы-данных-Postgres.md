@@ -311,6 +311,45 @@ var user  = new User(){
 
 <img alt="image" src="https://github.com/user-attachments/assets/52a70d7a-de27-4bb5-ae8b-6d2ca399f174" />
 
+# Обновление
+
+## Обновление в репозитории UserRepository
+
+```Csharp
+    public User EditUser(User editedUser, int id)
+    {
+        if (_db.Users.Find(id) == null)
+            throw new Exception($"Нет пользователя с id={id}");
+
+        _db.Users.Update(editedUser);
+        _db.SaveChanges();
+        return editedUser;
+    }
+```
+
+## Обновление в контроллере UsersController
+
+```csharp
+[SwaggerOperation(
+        Summary = "Обновление пользователя",
+        Description = "Возвращает отредактированного пользователя",
+        OperationId = "UpdateUser"
+    )]
+    [SwaggerResponse(200, "Пользователь обновлен успешно", typeof(EditUserDto))]
+    [SwaggerResponse(500, "Пользователь не найден")]
+    [HttpPut]
+    public ActionResult<User> UpdateUser(EditUserDto editUserDto)
+    {
+        var currentUser = _repo.FindUserById(editUserDto.Id);
+
+        currentUser.Name = editUserDto.Name;
+        currentUser.Login = editUserDto.Login;
+
+        return Ok(_repo.EditUser(currentUser, currentUser.Id));
+    }
+```
+
+
 
 # Commit
 

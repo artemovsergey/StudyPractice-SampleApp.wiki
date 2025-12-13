@@ -43,17 +43,12 @@
 
 <img alt="image" src="https://github.com/user-attachments/assets/c7ab4f36-d13c-4dc5-ac0d-83ddd0f1e6f6" />
 
----
-
 - добавьте разрешения CORS для доступа к API
 
 Program.cs
 ```csharp
 app.UseCors(o => o.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 ```
-
-<img alt="image" src="https://github.com/user-attachments/assets/2e5affdf-fc35-4848-b82e-a4dca55805d8" />
-
 
 - в проекте API создайте интерфейс `ITokenService`
 

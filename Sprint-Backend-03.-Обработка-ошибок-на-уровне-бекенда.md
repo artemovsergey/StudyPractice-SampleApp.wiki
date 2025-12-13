@@ -1,3 +1,24 @@
+# Настройка логгирования
+
+- сервис логгирования включен в фреймворк по умолчанию, чтобы его использовать надо запросить объект в конструкторе:
+
+```csharp
+public class UserRepository(SampleAppContext db, ILogger<UserRepository> logger) : IUserRepository
+{
+    public User CreateUser(User user)
+    {
+        db.Users.Add(user);
+        db.SaveChanges();
+        logger.LogInformation($"Пользователь {user.Login} создан");
+        return user;
+    }
+
+}
+```
+- в кадом методе контроллера осуществите логгирование по уровню значимости
+
+
+
 # Автоматизация валидаторов
 
 - установите пакет `FluentValidation.AspNetCore`

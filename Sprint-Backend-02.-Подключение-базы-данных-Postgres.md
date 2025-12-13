@@ -151,6 +151,26 @@ dotnet tool install dotnet-ef --version 9.0.0 --global
     public required byte[] PasswordSalt {get; set;}
 ```
 
+# Точная настройка модели в базе данных
+
+- в классе `SampleAppContet` создайте метод `OnModelCreating`:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Login).IsUnique();
+            entity.Property(e => e.Login).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Name).HasMaxLength(100);
+            entity.Property(e => e.PasswordHash).IsRequired();
+            entity.Property(e => e.PasswordSalt).IsRequired();
+        });
+```
+
 - теперь создайте новую миграцию по именем `AddLoginAndPasswordToUsers`
 - примените миграцию
 
@@ -161,97 +181,107 @@ dotnet tool install dotnet-ef --version 9.0.0 --global
 Обратите внимание какую реализацию будет использовать конструктор репозитория и зарегистрируйте в DI нужные классы. Ниже приводится начальная реализация методов для создания пользователя и просмотра всех пользователей.
 
 ```Csharp
-public class UsersRepository : IUserRepository
+public class UserRepository(SampleAppContext db) : IUserRepository
 {
-    private readonly SampleAppContext _db;
-
-    public UsersRepository(SampleAppContext db)
-    {
-        _db = db;
-    }
-
-    public List<User> GetUsers()
-    {
-        return _db.Users.ToList();
-    }
-
     public User CreateUser(User user)
     {
-        try
-        {
-            _db.Add(user);
-            _db.SaveChanges();
-            return user;
-        }
-        catch (NpgsqlException ex)
-        {
-            throw new NpgsqlException($"Ошибка SQL: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"Ошибка: {ex.Message}");
-        }
+        db.Users.Add(user);
+        db.SaveChanges();
+        return user;
+    }
+
+    public User DeleteUser(int id)
+    {
+        var user = GetUserById(id);
+        db.Users.Remove(user);
+        db.SaveChanges();
+        return user;
     }
 
     public User EditUser(User user, int id)
     {
-        throw new NotImplementedException();
+        GetUserById(id);
+        db.Users.Update(user);
+        db.SaveChanges();
+        return user;
     }
 
-    public bool DeleteUser(int id)
+    public User GetUserById(int id)
     {
-        throw new NotImplementedException();
+        var user = db.Users.Find(id);
+        return user != null ? user : throw new Exception($"Нет пользователя с id={id}");
     }
 
-    public User FindUserById(int id)
+    public List<User> GetUsers()
     {
-        throw new NotImplementedException();
+        return db.Users.ToList();
     }
 }
 ```
+
+- в `Program.cs` замените `builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();` на `builder.Services.AddScoped<IUserRepository, UsersRepository>();`
+
+- попробуйте создать пользователя
 
 Но теперь у нас проблемы с созданием пользователя через POST запрос, потому что невозможно передать в json массив байтов. Т.е объект пользователя не прийдет в контроллер. Выходом из этой ситуации может стать создание нового объекта передачи данных `UserDto`, который содержит нужные поля.
 
 
 # DTO
 
-Создайте модель для передачи данных `UserDto` в папке `Dto`
+Создайте модель для передачи данных `LoginDto` в папке `Dtos`
 
 ```Csharp
-public class UserDto
+public class LoginDto()
 {
-    public string Login { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    public required string Nmae { get; set; }
+    public required string Login { get; set; }
+    public required string Password { get; set; }
 }
 ```
 
-**Замечание**: Эквивалентом и краткой записью для класса со свойствами является тип `record`(опция):
-
-```Csharp
-public record UserRecordDto {
-  public required string Login {get; init;}
-  public required string Password {get; init;}
-};
-```
-
 - в `UsersController` заведите объект hmac: `private HMACSHA256 hmac = new HMACSHA256()`
-- в методе создания пользователя в `UsersController` замените входную модель `User user` на `UserDto userDto`
-- потом новый объект `user` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login
-- замените в валидаторе Name на Login
-- сформируйте из userDto объект user в методе контроллера создания пользователя.
+- в методе создания пользователя в `UsersController` замените входную модель `User user` на `LoginDto loginDto`
+
+
+
+- потом объект `loginDto` должен пройти валидацию, но на данный момент валидация настроена на поле Name. Измените валидацию так, чтобы проверялось поле Login. Обновите `UserValidator`:
+
+```csharp
+public class UserValidator : AbstractValidator<LoginDto>
+{
+    public UserValidator()
+    {
+        RuleFor(u => u.Login)
+            .NotEmpty()
+            .WithMessage("Логин не должен быть пустым")
+            .Length(2, 50)
+            .WithMessage("Длина логина должно быть от 2 до 50 символов")
+            .Must(StartsWithCapitalLetter)
+            .WithMessage("Логин должен начинаться с заглавной буквы");
+    }
+
+    private bool StartsWithCapitalLetter(string login)
+    {
+        if (string.IsNullOrEmpty(login))
+            return false;
+        return char.IsUpper(login[0]);
+    }
+}
+```
+
+- сформируйте из `loginDto` объект `user` в методе контроллера создания пользователя.
 
 ```Csharp
-var user  = new User(){
-        Login = userDto.Login,
-        PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(userDto.Password)),
-        PasswordSalt = hmac.Key,
-        Name = ""
+        var user = new User()
+        {
+            Login = loginDto.Login,
+            PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(loginDto.Password)),
+            PasswordSalt = hmac.Key,
+        };
 };
 ```
 
-- в Program.cs замените `builder.Services.AddSingleton<IUserRepository, UsersMemoryRepository>();` на `builder.Services.AddScoped<IUserRepository, UsersRepository>();`
-
-- проверьте работу метода конттроллера по созданию пользователя. Модель `userDto` прийдет на вход метода контроллера `CreateUser`, далее из этой модели будет создан объект `user`. Потом `user` пройдет валидацию и попадет в метод репозитория, который сохранит его в базу данных.
+- проверьте работу метода конттроллера по созданию пользователя. Модель `loginDto` прийдет на вход метода контроллера `CreateUser`, далее из этой модели будет создан объект `user`. Потом `user` пройдет валидацию и попадет в метод репозитория, который сохранит его в базу данных.
 
 
 # Seed Data - генерация тестовых данных
@@ -261,17 +291,21 @@ var user  = new User(){
 - создайте новый контроллер `SeedController` в котором реализуйте следующий метод для генерации пользователей:
 - создайте конструктор и внедрите в него контекст работы с базой данных ```SampleAppContext db```
 
-```Csharp
-   [HttpGet("generate")]
-    public ActionResult SeedUsers()
+```csharp
+public ActionResult SeedUsers()
     {
-        using var hmac = new HMACSHA256();
+        using var hmac = new HMACSHA256(); // TODO: service
 
-        Faker<UserDto> _faker = new Faker<UserDto>("en")
+        Faker<LoginDto> _faker = new Faker<LoginDto>("en")
+            .RuleFor(u => u.Name, f => GenerateName(f).Trim())
             .RuleFor(u => u.Login, f => GenerateLogin(f).Trim())
             .RuleFor(u => u.Password, f => GeneratePassword(f).Trim().Replace(" ", ""));
 
         string GenerateLogin(Faker faker)
+        {
+            return faker.Random.Word() + faker.Random.Number(3, 5);
+        }
+        string GenerateName(Faker faker)
         {
             return faker.Random.Word() + faker.Random.Number(3, 5);
         }
@@ -281,9 +315,12 @@ var user  = new User(){
             return faker.Random.Word() + faker.Random.Number(3, 5);
         }
 
-        var users = _faker.Generate(100).Where(u => u.Login.Length > 4 && u.Login.Length <= 10);
+        var users = _faker
+            .Generate(100)
+            .Where(u => u.Login.Length > 4 && u.Login.Length <= 10)
+            .DistinctBy(u => u.Login);
 
-        List<User> userToDb = new List<User>();
+        List<User> userDtos = new List<User>();
 
         try
         {
@@ -294,18 +331,19 @@ var user  = new User(){
                     Login = user.Login,
                     PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(user.Password)),
                     PasswordSalt = hmac.Key,
+                    Name = user.Name,
                 };
-                userToDb.Add(u);
+                userDtos.Add(u);
             }
-            db.Users.AddRange(userToDb);
+            db.Users.AddRange(userDtos);
             db.SaveChanges();
+            return Ok(userDtos);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"{ex.InnerException!.Message}");
+            return BadRequest(ex.InnerException!.Message);
         }
-
-        return Ok(userToDb);
     }
 ```
 
@@ -313,19 +351,12 @@ var user  = new User(){
 
 # Обновление
 
-## Обновление в репозитории UserRepository
+- создайте модель представления `EditUserDto`:
 
-```Csharp
-    public User EditUser(User editedUser, int id)
-    {
-        if (_db.Users.Find(id) == null)
-            throw new Exception($"Нет пользователя с id={id}");
-
-        _db.Users.Update(editedUser);
-        _db.SaveChanges();
-        return editedUser;
-    }
+```csharp
+public record EditUserDto(int Id, string Login, string Name);
 ```
+
 
 ## Обновление в контроллере UsersController
 
@@ -336,23 +367,21 @@ var user  = new User(){
         OperationId = "UpdateUser"
     )]
     [SwaggerResponse(200, "Пользователь обновлен успешно", typeof(EditUserDto))]
-    [SwaggerResponse(500, "Пользователь не найден")]
+    [SwaggerResponse(404, "Пользователь не найден")]
     [HttpPut]
     public ActionResult<User> UpdateUser(EditUserDto editUserDto)
     {
-        var currentUser = _repo.FindUserById(editUserDto.Id);
+        var currentUser = _userRepo.GetUserById(editUserDto.Id);
 
-        currentUser.Name = editUserDto.Name;
         currentUser.Login = editUserDto.Login;
+        currentUser.Name = editUserDto.Name;
 
-        return Ok(_repo.EditUser(currentUser, currentUser.Id));
+        return Ok(_userRepo.EditUser(currentUser, currentUser.Id));
     }
 ```
 
-
-
 # Commit
 
-- зафиксируйте sprint3
+- зафиксируйте sprint2
 - перейдите в master
 - выполните команду git rebase sprint3

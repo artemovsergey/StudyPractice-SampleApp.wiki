@@ -1,3 +1,165 @@
+# Модель Role
+
+- создайте класс `Role` в папке `Entities`
+
+```csharp
+public class Role : Base
+{
+    public string Name { get; set; } = string.Empty;
+}
+```
+
+- создайте связи `1:M` с моделью `User`
+
+```cs
+public class User : Base
+{
+    public string Name { get; set; } = string.Empty;
+    public required string Login { get; set; }
+    public required byte[] PasswordHash { get; set; }
+    public required byte[] PasswordSalt { get; set; }
+    public string Token { get; set; } = string.Empty;
+
+    public int RoleId { get; set; }
+    public Role? Role { get; set; }
+}
+```
+- в классе `SampleAppContext` определите коллекцию:
+
+```csharp
+public DbSet<Role> Roles { get; set; }
+```
+
+**Замечание**: EF поймет соглашения и на уровне базы данных создастся связь. Если нужна дополнительная настройка, то надо сделать конфигурацию в методе `OnModelCreating`:
+
+SampleAppContext
+```cs
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Login).IsUnique();
+            entity.Property(e => e.Login).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Name).HasMaxLength(100);
+            entity.Property(e => e.PasswordHash).IsRequired();
+            entity.Property(e => e.PasswordSalt).IsRequired();
+            entity.Property(e => e.Token).IsRequired();
+
+            entity.HasOne(u => u.Role).WithMany().HasForeignKey(u => u.RoleId);
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(50);
+        });
+```
+
+<img alt="image" src="https://github.com/user-attachments/assets/a8938b90-122b-47ac-8ced-9b14f8c797e2" />
+
+- создайте миграцию
+- выполните миграцию
+
+- теперь при попытке создания пользователя требует знать внешний ключ из таблицы `Roles`:
+- заполните данными таблицу `Roles`, используя `Dbeaver`
+
+<img alt="image" src="https://github.com/user-attachments/assets/e70d3655-725a-491e-aa48-a7df1326a9e4" />
+
+
+- создайте папку `Enums`, в которую добавьте перечисление `RoleType`:
+
+```cs
+public enum RoleType
+{
+    User = 3,
+    Admin = 1,
+    Manager = 2,
+}
+```
+
+- поставьте значение по умолчанию при создании объекта `User`
+
+```cs
+public int RoleId { get; set; } = (int)RoleType.User;
+```
+
+- добавьте свойство в `UserDto`
+
+```cs
+public RoleType Role { get; set; }
+```
+
+- настройте маппер `UserMapper`
+
+```cs
+public static class UserMapper
+{
+    public static UserDto ToDto(this User user)
+    {
+        return new UserDto()
+        {
+            Id = user.Id,
+            Login = user.Login,
+            Name = user.Name,
+            Token = user.Token,
+            Role = (RoleType)user.RoleId,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt,
+        };
+    }
+
+    public static User ToEntity(this UserDto userDto)
+    {
+        return new User()
+        {
+            Id = userDto.Id,
+            Login = userDto.Login,
+            Name = userDto.Name,
+            Token = userDto.Token,
+            RoleId = (int)userDto.Role,
+            CreatedAt = userDto.CreatedAt,
+            UpdatedAt = userDto.UpdatedAt,
+            PasswordHash = null!,
+            PasswordSalt = null!,
+        };
+    }
+}
+```
+
+- чтобы при сериализации в ответе показывалось строковое значение перечисления, а не число надо настроить сериализатор дял контроллеров
+- в папке `Extensions` создайте новый метод расширения `ControllerServices`:
+
+```csharp
+public static class ControllerServices
+{
+    public static IServiceCollection AddControllerServices(this IServiceCollection services)
+    {
+        services
+            .AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                options.JsonSerializerOptions.WriteIndented = true;
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
+
+        return services;
+    }
+}
+```
+
+- примените метод в `Program`
+
+```csharp
+builder.Services.AddControllerServices();
+```
+
+- создайте пользователя в swagger и посмотрите на поле `role`, оно должно быть строкой
+
+
+
+
+# Модель Micropost
+
 - в проекте `SampleApp.API` в папке `Entities` создайте класс `Micropost`:
 
 ```csharp

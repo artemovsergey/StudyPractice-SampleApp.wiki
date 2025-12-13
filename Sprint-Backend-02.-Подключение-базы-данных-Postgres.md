@@ -146,9 +146,9 @@ dotnet tool install dotnet-ef --version 9.0.0 --global
 - добавьте в модель `User` новые свойства
 
 ```Csharp
-    public required string Login {get; set;}
-    public byte[] PasswordHash {get; set;}
-    public byte[] PasswordSalt {get; set;}
+    public string Login {get; set;}
+    public required byte[] PasswordHash {get; set;}
+    public required byte[] PasswordSalt {get; set;}
 ```
 
 - теперь создайте новую миграцию по именем `AddLoginAndPasswordToUsers`

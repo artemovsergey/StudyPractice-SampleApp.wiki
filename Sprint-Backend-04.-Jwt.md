@@ -112,10 +112,13 @@ appsettings.json
 # Изменение модели данных User
 
 - в модель `User` добавьте новое свойство `public string Token {get; set;}`.
+- в классе `SampleAppContext` в методе `OnModelCreating` обновите конфигурацию модели User: `entity.Property(e => e.Token).IsRequired();`
 - создайте миграцию и примените для обновления базы данных.
 - зарегистрируйте в контейнер DI сервис `TokenService` c областью видимости `Scoped`.
 - внедрите объект `ITokenService` в конструктор `UsersController`.
 - примените метод генерации токена из сервиса к полю `Token` у пользователя.
+- добавьте токен в модель `UserDto`
+- обновите новым свойством маппер `UserMapper`
 - проверьте конечную точку создания пользователя: у пользователя токен
 - обновите ```SeedsController```, чтобы он создавал пользователей с токенами
 
@@ -128,9 +131,10 @@ appsettings.json
 SampleApp.API.csproj
 ```
   <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="9.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="9.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.0" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.0" />
   </ItemGroup>
 ```
 

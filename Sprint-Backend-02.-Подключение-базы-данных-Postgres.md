@@ -380,6 +380,64 @@ public record EditUserDto(int Id, string Login, string Name);
     }
 ```
 
+# Маппинг данных
+
+- создайте класс `UserDto`:
+
+```csharp
+public class UserDto : Base
+{
+    public string Name { get; set; } = string.Empty;
+    public required string Login { get; set; }
+}
+```
+
+- создайте папку `Mappers`и в ней создайте класс `UserMapper`
+
+```csharp
+public static class UserMapper
+{
+    public static UserDto ToDto(this User user)
+    {
+        return new UserDto()
+        {
+            Id = user.Id,
+            Login = user.Login,
+            Name = user.Name,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt,
+        };
+    }
+
+    public static User ToEntity(this UserDto userDto)
+    {
+        return new User()
+        {
+            Id = userDto.Id,
+            Login = userDto.Login,
+            Name = userDto.Name,
+            CreatedAt = userDto.CreatedAt,
+            UpdatedAt = userDto.UpdatedAt,
+            PasswordHash = null!,
+            PasswordSalt = null!,
+        };
+    }
+```
+
+- теперь примените во всех методах контроллера `UsersController`: контроллеры принимают dto и отдают dto, а репозитории работают с оригинальными моделями
+
+- список моделей в список dto
+```csharp
+return Ok(_userRepo.GetUsers().Select(u => u.ToDto()));
+```
+- из модели в dto
+```csharp
+return Created("", _userRepo.CreateUser(user).ToDto());
+```
+
+- проверьте работу методов контроллера `UsersController`
+
+
 # Commit
 
 - зафиксируйте sprint2

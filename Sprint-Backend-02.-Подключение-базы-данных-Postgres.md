@@ -297,7 +297,6 @@ public ActionResult SeedUsers()
         using var hmac = new HMACSHA256(); // TODO: service
 
         Faker<LoginDto> _faker = new Faker<LoginDto>("en")
-            .RuleFor(u => u.Name, f => GenerateName(f).Trim())
             .RuleFor(u => u.Login, f => GenerateLogin(f).Trim())
             .RuleFor(u => u.Password, f => GeneratePassword(f).Trim().Replace(" ", ""));
 
@@ -331,7 +330,6 @@ public ActionResult SeedUsers()
                     Login = user.Login,
                     PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(user.Password)),
                     PasswordSalt = hmac.Key,
-                    Name = user.Name,
                 };
                 userDtos.Add(u);
             }

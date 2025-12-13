@@ -194,12 +194,13 @@ public class User : Base
 public DbSet<Micropost> Microposts { get; set; }
 ```
 
-- создайте миграцию `dotnet-ef migrations add CreateMicropost`
-- `dotnet-ef database update`
+- создайте миграцию: `dotnet-ef migrations add CreateMicropost`
+- выполните миграцию: `dotnet-ef database update`
 
 - в базе данных создастся таблица `Microposts`
 
-<img alt="sprint14_1" src="https://github.com/user-attachments/assets/b26bfad4-3139-4187-b14d-71407b304bf2" />
+<img alt="image" src="https://github.com/user-attachments/assets/ed6b21bd-caf6-4e4b-b38c-07e700a2d904" />
+
 
 ## Dto
 

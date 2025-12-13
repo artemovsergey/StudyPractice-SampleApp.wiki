@@ -487,6 +487,7 @@ builder.Services.AddSwaggerGen(c =>
 
 ### Задание 2: Модель Role
 Создайте модель `Role` и реализуйте для нее:
+
 - Интерфейс `IRoleRepository`
 - Репозиторий `RoleMemoryRepository`
 - Контроллер `RolesController`
@@ -516,28 +517,11 @@ public ActionResult CreateUser(User user)
 
 **Коммит**: "Реализация статус-кода 201 в методе контроллера для создания пользователя"
 
-**Задание 4**: Асинхронная версия репозитория
-```csharp
-public interface IUserRepository
-{
-    Task<User> CreateUserAsync(User user);
-    Task<List<User>> GetUsersAsync(UserRequestOption option);
-    Task<User> EditUserAsync(User user, int id);
-    Task<bool> DeleteUserAsync(int id);
-    Task<User> FindUserByIdAsync(int id);
-    Task<User> FindUserByLoginAsync(string login);
-}
-```
-**Коммит**: "Асинхронная версия репозиториев"
-
-**Задание 5**: напишите unit-тесты на xUnit, кототорые проеряют
+**Задание 4**: напишите unit-тесты на xUnit, которые проверяют
 - crud операции репозитория
 - валидацию пользователя
 
 **Коммит**: "Протестирована валидация и crud операции репозитория"
-
-**Задание 6**: попробуйте использовать механизм minimal API вместо контроллеров (опционально)
-
 
 ### Перенос изменений в master ветку
 

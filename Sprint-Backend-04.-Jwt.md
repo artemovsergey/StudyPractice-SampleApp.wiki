@@ -3,32 +3,29 @@
 
 
 # Авторизация
-
-
-
-# Создание метода авторизации в API
+## Создание метода авторизации в API
 
 - добавьте сингнатуру в интерфейс IUserRepository и метод `User FindUserByLogin(string login)`
+- удалите реализацию `UserMemoryRepository`. Можно не удалять, но тогда надо реализовывать все новые методы интерфейса или делать заглушки
 - реализуйте логику метода в `UserRepository`
 - создайте метод `POST /api/Users/Login` в `UsersController`.
 
 ```Csharp
     [HttpPost("Login")]
-    public ActionResult Login(UserDto userDto)
+    public ActionResult<UserDto> Login(LoginDto loginDto)
     {
-        var user = _repo.FindUserByLogin(userDto.Login);
-        return CheckPasswordHash(userDto, user);
+        var user = _userRepo.FindUserByLogin(loginDto.Login);
+        return CheckPasswordHash(loginDto, user);
     }
 ```
 
 - проверку логики пароля вынесите в отдельный приватный метод, который поместите в `Users Controller`
 
 ```Csharp
-private ActionResult CheckPasswordHash(UserDto userDto, User user)
+      private ActionResult<UserDto> CheckPasswordHash(LoginDto loginDto, User user)
     {
-
         using var hmac = new HMACSHA256(user.PasswordSalt);
-        var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(userDto.Password));
+        var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(loginDto.Password));
 
         for (int i = 0; i < computedHash.Length; i++)
         {
@@ -38,7 +35,7 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
             }
         }
 
-        return Ok(user);
+        return Ok(user.ToDto());
     }
 ```
 
@@ -48,7 +45,7 @@ private ActionResult CheckPasswordHash(UserDto userDto, User user)
 
 ---
 
-- добавьте разрешения в CORS
+- добавьте разрешения CORS для доступа к API
 
 Program.cs
 ```csharp

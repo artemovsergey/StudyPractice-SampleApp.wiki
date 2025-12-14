@@ -1,4 +1,4 @@
-# Модель Relations
+# Модель Relation
 
 - в папке `Entities` создайте класс модели `Relations`:
 

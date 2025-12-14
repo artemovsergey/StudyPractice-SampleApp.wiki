@@ -67,20 +67,20 @@ UsersController.cs
 ```csharp
     [SwaggerOperation(
         Summary = "Получение списка пользователей c параметрами",
-        Description = "Возвращает объект ApiResult<User>: список пользователей с параметрами",
+        Description = "Возвращает объект ApiResult<UserDto>: список пользователей с параметрами",
         OperationId = "GetUsersByParams"
     )]
-    [SwaggerResponse(200, "Список пользователей получен успешно", typeof(ApiResult<User>))]
+    [SwaggerResponse(200, "Список пользователей получен успешно", typeof(ApiResult<UserDto>))]
     [HttpGet("option")]
-    public ActionResult<ApiResult<User>> GetUsersByParams([FromQuery] Option opt)
+    public ActionResult<ApiResult<UserDto>> GetUsersByParams([FromQuery] Option opt)
     {
         return Ok(
-            new ApiResult<User>()
+            new ApiResult<UserDto>()
             {
                 PageNumber = opt.PageNumber,
                 PageSize = opt.PageSize,
-                Data = _repo.GetUsers(opt),
-                Count = _repo.GetUsers().Count,
+                Data = _userRepo.GetUsers(opt).Select(u => u.ToDto()).ToList(),
+                Count = _userRepo.GetUsers().Count,
             }
         );
     }

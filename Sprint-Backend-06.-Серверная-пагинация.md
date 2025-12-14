@@ -22,7 +22,7 @@ UserRepository.cs
 ```csharp
     public List<User> GetUsers(Option opt)
     {
-        var users = _db.Users.AsNoTracking();
+        var users = db.Users.AsNoTracking();
 
         var result = users
             .OrderBy(m => m.Login)

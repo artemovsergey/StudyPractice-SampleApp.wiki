@@ -106,8 +106,7 @@ public class RelationRepository(SampleAppContext db) : IRelationRepository
 ```
 
 - зарегистрируйте сервис: `builder.Services.AddScoped<IRelationRepository, RelationRepository>();`
-
-- в `UsersController` определите методы подписки и отписки:
+- определите в конструкторе `UsersController` реализацию `IUserRepository _relationRepo` и создайте методы подписки и отписки:
 
 ```csharp
 [SwaggerOperation(

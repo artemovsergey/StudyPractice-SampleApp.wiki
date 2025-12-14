@@ -88,3 +88,8 @@ UsersController.cs
 - проверьте работу метода в Swagger
 
 <img alt="spint15_1" src="https://github.com/user-attachments/assets/6bd23251-5233-46d0-a93a-3de72b2fd891" />
+
+
+# Задание
+
+- реализуйте пагинацию для `Micropost`

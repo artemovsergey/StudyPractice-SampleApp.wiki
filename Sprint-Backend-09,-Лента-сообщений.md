@@ -16,6 +16,8 @@ List<Micropost> GetMicropostsByUser(int id);
     }
 ```
 
+
+- запросите реализацию `IMicropostRepository` в конструкторе `UsersController`
 - в `UsersController` создадим метод получения всех сообщений пользователя по id:
 
 ```csharp
@@ -27,33 +29,23 @@ List<Micropost> GetMicropostsByUser(int id);
     [HttpGet("{userId}/microposts")]
     public ActionResult<List<MicropostDto>> GetMicropostByUser(int userId)
     {
-        return _postRepo
-            .GetMicropostsByUser(userId)
-            .Select(m => new MicropostDto()
-            {
-                Id = m.Id,
-                Content = m.Content,
-                AttachImage = m.AttachImage!,
-                User = new UserDto()
-                {
-                    Id = m.User!.Id,
-                    Avatar = m.User!.Avatar,
-                    Login = m.User.Login,
-                    Name = m.User.Name,
-                },
-            })
-            .ToList<MicropostDto>();
+        return _postRepo.GetMicropostsByUser(userId).Select(m => m.ToDto()).ToList<MicropostDto>();
     }
 ```
 
 - создайте комплексный метод получения сообщений пользователя и тех, на кого он подписан:
 
 ```csharp
-[HttpGet("{id}/feedMessages")]
+[SwaggerOperation(
+        Summary = "Лента сообщений пользователя",
+        Description = "Возвращает список сообщений List<MicropostsDto>",
+        OperationId = "GetFeedMessages"
+    )]
+    [HttpGet("{id}/feedMessages")]
     public ActionResult<List<MicropostDto>> GetFeedMessages(int id)
     {
         // найдем id всех, на кого подписан пользователь
-        var followedUsers = _repo.GetFolloweds(id).Select(u => u.Id);
+        var followedUsers = _userRepo.GetFolloweds(id).Select(u => u.Id);
 
         // соберем их сообщения
         List<Micropost> microposts = [];
@@ -70,20 +62,7 @@ List<Micropost> GetMicropostsByUser(int id);
         microposts.AddRange(messagesSelf);
 
         // сортировка по дате создания по убыванию
-        var result = microposts
-            .OrderByDescending(m => m.CreatedAt)
-            .Select(m => new MicropostDto()
-            {
-                Content = m.Content,
-                AttachImage = m.AttachImage,
-                User = new UserDto
-                {
-                    Name = m.User!.Name,
-                    Avatar = m.User!.Avatar,
-                    Login = m.User!.Login,
-                },
-            })
-            .ToList();
+        var result = microposts.OrderByDescending(m => m.CreatedAt).Select(m => m.ToDto()).ToList();
 
         return result;
     }

@@ -29,7 +29,7 @@ public class Relation : Base
 
 <img alt="image" src="https://github.com/user-attachments/assets/349b756e-9c5d-4d1a-9498-51f4304b42a0" />
 
-# Конфигураци таблицы Relation
+# Конфигурация таблицы Relation
 
 - в класс `User` добавьте навигационные свойства:
 

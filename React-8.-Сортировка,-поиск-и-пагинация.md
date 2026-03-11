@@ -1,792 +1,899 @@
-В React для реализации сортировки, пагинации и поиска мы будем использовать:
-- **Material UI Table** с поддержкой сортировки
-- **Material UI TablePagination** для пагинации
-- **Локальное состояние** для управления данными
-- **Кастомные хуки** для логики сортировки и фильтрации
+# Sprint 8 на React (Сортировка, пагинация и поиск)
 
-## 1. Обновление компонента Users с сортировкой, пагинацией и поиском
+Добавляем сортировку, пагинацию и поиск в таблицу пользователей.
 
-**src/pages/Users.tsx:**
-```tsx
-import React, { useEffect, useState, useMemo } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    Box,
-    Button,
-    Chip,
-    TableSortLabel,
-    TablePagination,
-    TextField,
-    InputAdornment,
-    IconButton
-} from '@mui/material';
-import {
-    Refresh as RefreshIcon,
-    Search as SearchIcon,
-    Close as CloseIcon
-} from '@mui/icons-material';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useLoading } from '../contexts/LoadingContext';
-import './Users.css';
+## 1. Создаем кастомные хуки для сортировки, пагинации и поиска
 
-// Тип для сортировки
-type Order = 'asc' | 'desc';
+**src/hooks/useSort.ts**
+```typescript
+import { useState, useMemo } from 'react';
 
-// Интерфейс для данных сортировки
-interface SortState {
-    column: keyof User | null;
-    direction: Order;
-}
+export type SortDirection = 'asc' | 'desc';
 
-const Users: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [refreshKey, setRefreshKey] = useState(0);
-    
-    // Состояния для сортировки
-    const [sortState, setSortState] = useState<SortState>({
-        column: null,
-        direction: 'asc'
+export type SortConfig<T> = {
+  key: keyof T | null;
+  direction: SortDirection;
+};
+
+export const useSort = <T extends Record<string, any>>(
+  data: T[],
+  initialConfig?: SortConfig<T>
+) => {
+  const [sortConfig, setSortConfig] = useState<SortConfig<T>>(
+    initialConfig || { key: null, direction: 'asc' }
+  );
+
+  const sortedData = useMemo(() => {
+    if (!sortConfig.key) return data;
+
+    return [...data].sort((a, b) => {
+      const aValue = a[sortConfig.key!]?.toString() || '';
+      const bValue = b[sortConfig.key!]?.toString() || '';
+
+      if (sortConfig.direction === 'asc') {
+        return aValue.localeCompare(bValue);
+      } else {
+        return bValue.localeCompare(aValue);
+      }
     });
+  }, [data, sortConfig]);
+
+  const requestSort = (key: keyof T) => {
+    let direction: SortDirection = 'asc';
     
-    // Состояния для пагинации
-    const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(5);
-    
-    // Состояние для поиска
-    const [searchText, setSearchText] = useState('');
-    
-    const { currentUser } = useAuth();
-    const { loading } = useLoading();
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    useEffect(() => {
-        if (!currentUser) {
-            navigate('/auth', { state: { from: location } });
-            return;
-        }
-        loadUsers();
-    }, [currentUser, navigate, location, refreshKey]);
-
-    const loadUsers = async () => {
-        try {
-            setError(null);
-            const data = await usersService.getAll();
-            setUsers(data);
-            setFilteredUsers(data);
-        } catch (err: any) {
-            if (err.response?.status === 401) {
-                setError('Сессия истекла. Пожалуйста, войдите в систему заново.');
-                setTimeout(() => {
-                    navigate('/auth', { state: { from: location } });
-                }, 2000);
-            } else {
-                setError('Не удалось загрузить пользователей');
-            }
-            console.error(err);
-        }
-    };
-
-    // Функция для сортировки
-    const sortUsers = (usersToSort: User[], column: keyof User | null, direction: Order) => {
-        if (!column) return usersToSort;
-        
-        return [...usersToSort].sort((a, b) => {
-            const aValue = a[column]?.toString() || '';
-            const bValue = b[column]?.toString() || '';
-            
-            if (direction === 'asc') {
-                return aValue.localeCompare(bValue);
-            } else {
-                return bValue.localeCompare(aValue);
-            }
-        });
-    };
-
-    // Функция для фильтрации по поиску
-    const filterUsers = (usersToFilter: User[], search: string) => {
-        if (!search.trim()) return usersToFilter;
-        
-        return usersToFilter.filter(user => 
-            user.login.toLowerCase().includes(search.toLowerCase()) ||
-            (user.name && user.name.toLowerCase().includes(search.toLowerCase()))
-        );
-    };
-
-    // Обработчик изменения сортировки
-    const handleSort = (column: keyof User) => {
-        const isAsc = sortState.column === column && sortState.direction === 'asc';
-        const newDirection = isAsc ? 'desc' : 'asc';
-        
-        setSortState({
-            column,
-            direction: newDirection
-        });
-        
-        // Аналог announceSortChange из Angular
-        console.log(`Sorted ${newDirection}ending by ${column}`);
-    };
-
-    // Обработчик поиска
-    const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const searchValue = event.target.value;
-        setSearchText(searchValue);
-        
-        // Фильтруем пользователей
-        const filtered = filterUsers(users, searchValue);
-        
-        // Применяем текущую сортировку к отфильтрованным данным
-        const sorted = sortUsers(filtered, sortState.column, sortState.direction);
-        
-        setFilteredUsers(sorted);
-        setPage(0); // Сбрасываем страницу при поиске
-    };
-
-    // Обработчик очистки поиска
-    const handleClearSearch = () => {
-        setSearchText('');
-        
-        // Возвращаем всех пользователей с текущей сортировкой
-        const sorted = sortUsers(users, sortState.column, sortState.direction);
-        setFilteredUsers(sorted);
-        setPage(0);
-    };
-
-    // Обработчик изменения страницы
-    const handleChangePage = (event: unknown, newPage: number) => {
-        setPage(newPage);
-    };
-
-    // Обработчик изменения количества строк на странице
-    const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setRowsPerPage(parseInt(event.target.value, 10));
-        setPage(0);
-    };
-
-    const handleRefresh = () => {
-        setRefreshKey(prev => prev + 1);
-    };
-
-    // Мемоизируем отображаемые данные для пагинации
-    const paginatedUsers = useMemo(() => {
-        const start = page * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredUsers.slice(start, end);
-    }, [filteredUsers, page, rowsPerPage]);
-
-    if (!currentUser) {
-        return null;
-    }
-
-    return (
-        <div className="users-container">
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h4" component="h1">
-                    Пользователи: {filteredUsers.length} из {users.length}
-                </Typography>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<RefreshIcon />}
-                    onClick={handleRefresh}
-                    disabled={loading}
-                >
-                    Обновить
-                </Button>
-            </Box>
-
-            {/* Поле поиска */}
-            <Box className="search-container">
-                <TextField
-                    fullWidth
-                    variant="outlined"
-                    placeholder="Поиск по логину или имени..."
-                    value={searchText}
-                    onChange={handleSearch}
-                    disabled={loading}
-                    className="search-input"
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon color="action" />
-                            </InputAdornment>
-                        ),
-                        endAdornment: searchText && (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    aria-label="clear search"
-                                    onClick={handleClearSearch}
-                                    edge="end"
-                                    size="small"
-                                >
-                                    <CloseIcon />
-                                </IconButton>
-                            </InputAdornment>
-                        )
-                    }}
-                />
-            </Box>
-
-            {loading && (
-                <Chip 
-                    label="Загрузка данных..." 
-                    color="info" 
-                    size="small" 
-                    sx={{ mb: 2 }}
-                />
-            )}
-            
-            {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    {error}
-                </Alert>
-            )}
-            
-            {filteredUsers.length === 0 && !loading && !error ? (
-                <Alert severity="warning">
-                    {users.length === 0 
-                        ? 'Сервер API не активен или нет пользователей'
-                        : 'Пользователи не найдены'}
-                </Alert>
-            ) : (
-                <>
-                    <TableContainer component={Paper} elevation={3}>
-                        <Table sx={{ minWidth: 650 }} aria-label="users table with sorting">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sortDirection={sortState.column === 'id' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'id'}
-                                            direction={sortState.column === 'id' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('id')}
-                                        >
-                                            ID
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortState.column === 'name' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'name'}
-                                            direction={sortState.column === 'name' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('name')}
-                                        >
-                                            Имя
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortState.column === 'login' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'login'}
-                                            direction={sortState.column === 'login' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('login')}
-                                        >
-                                            Логин
-                                        </TableSortLabel>
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {paginatedUsers.map((user) => (
-                                    <TableRow 
-                                        key={user.id}
-                                        hover
-                                        onClick={() => navigate(`/users/${user.id}`)}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <TableCell>{user.id}</TableCell>
-                                        <TableCell>{user.name || '-'}</TableCell>
-                                        <TableCell>{user.login || '-'}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-
-                    {/* Пагинация */}
-                    <TablePagination
-                        rowsPerPageOptions={[5, 10, 25, 50]}
-                        component="div"
-                        count={filteredUsers.length}
-                        rowsPerPage={rowsPerPage}
-                        page={page}
-                        onPageChange={handleChangePage}
-                        onRowsPerPageChange={handleChangeRowsPerPage}
-                        labelRowsPerPage="Строк на странице:"
-                        labelDisplayedRows={({ from, to, count }) => 
-                            `${from}-${to} из ${count !== -1 ? count : `больше чем ${to}`}`}
-                        showFirstButton
-                        showLastButton
-                    />
-                </>
-            )}
-        </div>
-    );
-};
-
-export default Users;
-```
-
-## 2. Обновление стилей для компонента Users
-
-**src/pages/Users.css:**
-```css
-.users-container {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 1rem;
-    margin: 1rem;
-    padding: 1rem;
-    min-width: 0;
-}
-
-.search-container {
-    margin-bottom: 1rem;
-}
-
-.search-input {
-    width: 100%;
-}
-
-/* Анимация для строк таблицы */
-.MuiTableRow-root:hover {
-    background-color: rgba(63, 81, 181, 0.04);
-    transition: background-color 0.2s ease;
-}
-
-/* Стили для пагинации */
-.MuiTablePagination-root {
-    margin-top: 1rem;
-}
-
-/* Выделение отсортированного столбца */
-.MuiTableSortLabel-active {
-    color: #3f51b5 !important;
-    font-weight: bold !important;
-}
-
-/* Адаптивность */
-@media (max-width: 600px) {
-    .users-container {
-        margin: 0.5rem;
-        padding: 0.5rem;
+    if (sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
     }
     
-    .MuiTableCell-root {
-        padding: 8px !important;
-    }
-}
-```
+    setSortConfig({ key, direction });
+  };
 
-## 3. Создание кастомного хука для сортировки (опционально)
-
-**src/hooks/useSort.ts:**
-```tsx
-import { useState, useMemo } from 'react';
-
-type Order = 'asc' | 'desc';
-
-interface SortConfig<T> {
-    key: keyof T | null;
-    direction: Order;
-}
-
-export const useSort = <T extends object>(initialData: T[], initialConfig?: SortConfig<T>) => {
-    const [sortConfig, setSortConfig] = useState<SortConfig<T>>(
-        initialConfig || { key: null, direction: 'asc' }
-    );
-
-    const sortedData = useMemo(() => {
-        if (!sortConfig.key) return initialData;
-
-        return [...initialData].sort((a, b) => {
-            const aValue = a[sortConfig.key!]?.toString() || '';
-            const bValue = b[sortConfig.key!]?.toString() || '';
-
-            if (sortConfig.direction === 'asc') {
-                return aValue.localeCompare(bValue);
-            } else {
-                return bValue.localeCompare(aValue);
-            }
-        });
-    }, [initialData, sortConfig]);
-
-    const requestSort = (key: keyof T) => {
-        let direction: Order = 'asc';
-        
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
-        }
-        
-        setSortConfig({ key, direction });
-    };
-
-    return { sortedData, sortConfig, requestSort };
+  return {
+    sortedData,
+    sortConfig,
+    requestSort,
+  };
 };
 ```
 
-## 4. Создание кастомного хука для пагинации (опционально)
-
-**src/hooks/usePagination.ts:**
-```tsx
+**src/hooks/usePagination.ts**
+```typescript
 import { useState, useMemo } from 'react';
 
-interface PaginationConfig {
-    initialPage?: number;
-    initialRowsPerPage?: number;
-    rowsPerPageOptions?: number[];
-}
+type UsePaginationProps = {
+  initialPage?: number;
+  initialRowsPerPage?: number;
+  rowsPerPageOptions?: number[];
+};
 
 export const usePagination = <T>(
-    data: T[],
-    config?: PaginationConfig
+  data: T[],
+  {
+    initialPage = 0,
+    initialRowsPerPage = 5,
+    rowsPerPageOptions = [5, 10, 25, 50],
+  }: UsePaginationProps = {}
 ) => {
-    const [page, setPage] = useState(config?.initialPage || 0);
-    const [rowsPerPage, setRowsPerPage] = useState(config?.initialRowsPerPage || 5);
-    const [rowsPerPageOptions] = useState(config?.rowsPerPageOptions || [5, 10, 25, 50]);
+  const [page, setPage] = useState(initialPage);
+  const [rowsPerPage, setRowsPerPage] = useState(initialRowsPerPage);
 
-    const paginatedData = useMemo(() => {
-        const start = page * rowsPerPage;
-        const end = start + rowsPerPage;
-        return data.slice(start, end);
-    }, [data, page, rowsPerPage]);
+  const paginatedData = useMemo(() => {
+    const start = page * rowsPerPage;
+    const end = start + rowsPerPage;
+    return data.slice(start, end);
+  }, [data, page, rowsPerPage]);
 
-    const handleChangePage = (event: unknown, newPage: number) => {
-        setPage(newPage);
-    };
+  const handleChangePage = (_event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
 
-    const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setRowsPerPage(parseInt(event.target.value, 10));
-        setPage(0);
-    };
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
 
-    return {
-        paginatedData,
-        page,
-        rowsPerPage,
-        rowsPerPageOptions,
-        handleChangePage,
-        handleChangeRowsPerPage,
-        totalCount: data.length
-    };
+  const resetPagination = () => {
+    setPage(0);
+  };
+
+  return {
+    paginatedData,
+    page,
+    rowsPerPage,
+    rowsPerPageOptions,
+    handleChangePage,
+    handleChangeRowsPerPage,
+    resetPagination,
+    totalCount: data.length,
+    totalPages: Math.ceil(data.length / rowsPerPage),
+    from: page * rowsPerPage + 1,
+    to: Math.min((page + 1) * rowsPerPage, data.length),
+  };
 };
 ```
 
-## 5. Альтернативная версия Users с использованием кастомных хуков
+**src/hooks/useSearch.ts**
+```typescript
+import { useState, useMemo, useCallback } from 'react';
 
-**src/pages/UsersWithHooks.tsx:**
-```tsx
-import React, { useEffect, useState } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    Box,
-    Button,
-    Chip,
-    TableSortLabel,
-    TablePagination,
-    TextField,
-    InputAdornment,
-    IconButton
-} from '@mui/material';
-import {
-    Refresh as RefreshIcon,
-    Search as SearchIcon,
-    Close as CloseIcon
-} from '@mui/icons-material';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useLoading } from '../contexts/LoadingContext';
-import { useSort } from '../hooks/useSort';
-import { usePagination } from '../hooks/usePagination';
-import './Users.css';
-
-const UsersWithHooks: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [refreshKey, setRefreshKey] = useState(0);
-    const [searchText, setSearchText] = useState('');
-    
-    const { currentUser } = useAuth();
-    const { loading } = useLoading();
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    // Используем кастомные хуки
-    const { sortedData, sortConfig, requestSort } = useSort(filteredUsers);
-    const {
-        paginatedData,
-        page,
-        rowsPerPage,
-        rowsPerPageOptions,
-        handleChangePage,
-        handleChangeRowsPerPage,
-        totalCount
-    } = usePagination(sortedData, { initialRowsPerPage: 5 });
-
-    useEffect(() => {
-        if (!currentUser) {
-            navigate('/auth', { state: { from: location } });
-            return;
-        }
-        loadUsers();
-    }, [currentUser, navigate, location, refreshKey]);
-
-    const loadUsers = async () => {
-        try {
-            setError(null);
-            const data = await usersService.getAll();
-            setUsers(data);
-            setFilteredUsers(data);
-        } catch (err: any) {
-            if (err.response?.status === 401) {
-                setError('Сессия истекла. Пожалуйста, войдите в систему заново.');
-                setTimeout(() => {
-                    navigate('/auth', { state: { from: location } });
-                }, 2000);
-            } else {
-                setError('Не удалось загрузить пользователей');
-            }
-            console.error(err);
-        }
-    };
-
-    const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const searchValue = event.target.value;
-        setSearchText(searchValue);
-        
-        const filtered = users.filter(user => 
-            user.login.toLowerCase().includes(searchValue.toLowerCase()) ||
-            (user.name && user.name.toLowerCase().includes(searchValue.toLowerCase()))
-        );
-        
-        setFilteredUsers(filtered);
-    };
-
-    const handleClearSearch = () => {
-        setSearchText('');
-        setFilteredUsers(users);
-    };
-
-    if (!currentUser) {
-        return null;
-    }
-
-    return (
-        <div className="users-container">
-            {/* Аналогичный JSX как в основной версии */}
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h4" component="h1">
-                    Пользователи: {filteredUsers.length} из {users.length}
-                </Typography>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<RefreshIcon />}
-                    onClick={() => setRefreshKey(prev => prev + 1)}
-                    disabled={loading}
-                >
-                    Обновить
-                </Button>
-            </Box>
-
-            <Box className="search-container">
-                <TextField
-                    fullWidth
-                    variant="outlined"
-                    placeholder="Поиск по логину или имени..."
-                    value={searchText}
-                    onChange={handleSearch}
-                    disabled={loading}
-                    className="search-input"
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon color="action" />
-                            </InputAdornment>
-                        ),
-                        endAdornment: searchText && (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    aria-label="clear search"
-                                    onClick={handleClearSearch}
-                                    edge="end"
-                                    size="small"
-                                >
-                                    <CloseIcon />
-                                </IconButton>
-                            </InputAdornment>
-                        )
-                    }}
-                />
-            </Box>
-
-            {loading && <Chip label="Загрузка данных..." color="info" size="small" sx={{ mb: 2 }} />}
-            
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            
-            {filteredUsers.length === 0 && !loading && !error ? (
-                <Alert severity="warning">
-                    {users.length === 0 
-                        ? 'Сервер API не активен или нет пользователей'
-                        : 'Пользователи не найдены'}
-                </Alert>
-            ) : (
-                <>
-                    <TableContainer component={Paper} elevation={3}>
-                        <Table>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sortDirection={sortConfig.key === 'id' ? sortConfig.direction : false}>
-                                        <TableSortLabel
-                                            active={sortConfig.key === 'id'}
-                                            direction={sortConfig.key === 'id' ? sortConfig.direction : 'asc'}
-                                            onClick={() => requestSort('id')}
-                                        >
-                                            ID
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortConfig.key === 'name' ? sortConfig.direction : false}>
-                                        <TableSortLabel
-                                            active={sortConfig.key === 'name'}
-                                            direction={sortConfig.key === 'name' ? sortConfig.direction : 'asc'}
-                                            onClick={() => requestSort('name')}
-                                        >
-                                            Имя
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortConfig.key === 'login' ? sortConfig.direction : false}>
-                                        <TableSortLabel
-                                            active={sortConfig.key === 'login'}
-                                            direction={sortConfig.key === 'login' ? sortConfig.direction : 'asc'}
-                                            onClick={() => requestSort('login')}
-                                        >
-                                            Логин
-                                        </TableSortLabel>
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {paginatedData.map((user) => (
-                                    <TableRow 
-                                        key={user.id}
-                                        hover
-                                        onClick={() => navigate(`/users/${user.id}`)}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <TableCell>{user.id}</TableCell>
-                                        <TableCell>{user.name || '-'}</TableCell>
-                                        <TableCell>{user.login || '-'}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-
-                    <TablePagination
-                        rowsPerPageOptions={rowsPerPageOptions}
-                        component="div"
-                        count={totalCount}
-                        rowsPerPage={rowsPerPage}
-                        page={page}
-                        onPageChange={handleChangePage}
-                        onRowsPerPageChange={handleChangeRowsPerPage}
-                        labelRowsPerPage="Строк на странице:"
-                        labelDisplayedRows={({ from, to, count }) => 
-                            `${from}-${to} из ${count !== -1 ? count : `больше чем ${to}`}`}
-                        showFirstButton
-                        showLastButton
-                    />
-                </>
-            )}
-        </div>
-    );
+type UseSearchProps<T> = {
+  data: T[];
+  searchFields: (keyof T)[];
+  initialSearch?: string;
 };
 
-export default UsersWithHooks;
+export const useSearch = <T extends Record<string, any>>({
+  data,
+  searchFields,
+  initialSearch = '',
+}: UseSearchProps<T>) => {
+  const [searchText, setSearchText] = useState(initialSearch);
+
+  const filteredData = useMemo(() => {
+    if (!searchText.trim()) return data;
+
+    const searchLower = searchText.toLowerCase();
+    return data.filter((item) =>
+      searchFields.some((field) => {
+        const value = item[field]?.toString().toLowerCase() || '';
+        return value.includes(searchLower);
+      })
+    );
+  }, [data, searchText, searchFields]);
+
+  const handleSearch = useCallback((text: string) => {
+    setSearchText(text);
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setSearchText('');
+  }, []);
+
+  return {
+    searchText,
+    filteredData,
+    handleSearch,
+    clearSearch,
+    setSearchText,
+  };
+};
+```
+
+## 2. Создаем компонент SearchBar (src/components/SearchBar.tsx)
+
+```typescript
+import React from 'react';
+import { TextField, InputAdornment, IconButton } from '@mui/material';
+import { Search, X } from 'lucide-react';
+
+type SearchBarProps = {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+};
+
+export const SearchBar = ({
+  value,
+  onChange,
+  placeholder = 'Поиск...',
+  disabled = false,
+}: SearchBarProps) => {
+  return (
+    <TextField
+      fullWidth
+      variant="outlined"
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      InputProps={{
+        startAdornment: (
+          <InputAdornment position="start">
+            <Search size={20} color="#999" />
+          </InputAdornment>
+        ),
+        endAdornment: value && (
+          <InputAdornment position="end">
+            <IconButton onClick={() => onChange('')} size="small" edge="end">
+              <X size={18} />
+            </IconButton>
+          </InputAdornment>
+        ),
+      }}
+      sx={{
+        '& .MuiOutlinedInput-root': {
+          borderRadius: 2,
+        },
+      }}
+    />
+  );
+};
+```
+
+## 3. Создаем компонент SortableTableHeader (src/components/SortableTableHeader.tsx)
+
+```typescript
+import React from 'react';
+import { TableCell, TableSortLabel, Box } from '@mui/material';
+import { SortDirection } from '../hooks/useSort';
+
+type SortableTableHeaderProps<T> = {
+  field: keyof T;
+  label: string;
+  currentSort: keyof T | null;
+  direction: SortDirection;
+  onSort: (field: keyof T) => void;
+  width?: string | number;
+};
+
+export const SortableTableHeader = <T extends Record<string, any>>({
+  field,
+  label,
+  currentSort,
+  direction,
+  onSort,
+  width,
+}: SortableTableHeaderProps<T>) => {
+  return (
+    <TableCell width={width}>
+      <TableSortLabel
+        active={currentSort === field}
+        direction={currentSort === field ? direction : 'asc'}
+        onClick={() => onSort(field)}
+      >
+        {label}
+      </TableSortLabel>
+    </TableCell>
+  );
+};
+```
+
+## 4. Создаем компонент PaginationControls (src/components/PaginationControls.tsx)
+
+```typescript
+import React from 'react';
+import { TablePagination, Box } from '@mui/material';
+
+type PaginationControlsProps = {
+  count: number;
+  page: number;
+  rowsPerPage: number;
+  rowsPerPageOptions: number[];
+  onPageChange: (event: unknown, newPage: number) => void;
+  onRowsPerPageChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  labelRowsPerPage?: string;
+};
+
+export const PaginationControls = ({
+  count,
+  page,
+  rowsPerPage,
+  rowsPerPageOptions,
+  onPageChange,
+  onRowsPerPageChange,
+  labelRowsPerPage = 'Строк на странице:',
+}: PaginationControlsProps) => {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      <TablePagination
+        rowsPerPageOptions={rowsPerPageOptions}
+        component="div"
+        count={count}
+        rowsPerPage={rowsPerPage}
+        page={page}
+        onPageChange={onPageChange}
+        onRowsPerPageChange={onRowsPerPageChange}
+        labelRowsPerPage={labelRowsPerPage}
+        labelDisplayedRows={({ from, to, count }) =>
+          `${from}-${to} из ${count}`
+        }
+        showFirstButton
+        showLastButton
+      />
+    </Box>
+  );
+};
+```
+
+## 5. Обновляем компонент UsersTable с сортировкой (src/components/UsersTable.tsx)
+
+```typescript
+import React from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Typography,
+  IconButton,
+  Tooltip,
+  Avatar,
+  Box,
+  Chip,
+} from '@mui/material';
+import { Eye, Edit2, User as UserIcon, ChevronUp, ChevronDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+import { SortableTableHeader } from './SortableTableHeader';
+import { SortConfig } from '../hooks/useSort';
+
+type UsersTableProps = {
+  users: User[];
+  sortConfig: SortConfig<User>;
+  onSort: (field: keyof User) => void;
+};
+
+export const UsersTable = ({ users, sortConfig, onSort }: UsersTableProps) => {
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+
+  if (users.length === 0) {
+    return (
+      <Typography color="text.secondary" align="center" py={4}>
+        Нет пользователей
+      </Typography>
+    );
+  }
+
+  return (
+    <TableContainer component={Paper} variant="outlined">
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Пользователь</TableCell>
+            <SortableTableHeader<User>
+              field="id"
+              label="ID"
+              currentSort={sortConfig.key}
+              direction={sortConfig.direction}
+              onSort={onSort}
+              width={80}
+            />
+            <SortableTableHeader<User>
+              field="login"
+              label="Логин"
+              currentSort={sortConfig.key}
+              direction={sortConfig.direction}
+              onSort={onSort}
+            />
+            <TableCell align="center" width={120}>Действия</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} hover>
+              <TableCell>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      bgcolor: currentUser?.id === user.id ? 'primary.main' : 'secondary.main',
+                    }}
+                  >
+                    {user.login.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="body1">
+                      {user.name || user.login}
+                    </Typography>
+                    {user.name && (
+                      <Typography variant="caption" color="text.secondary">
+                        @{user.login}
+                      </Typography>
+                    )}
+                  </Box>
+                  {currentUser?.id === user.id && (
+                    <Chip
+                      label="Это вы"
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                    />
+                  )}
+                </Box>
+              </TableCell>
+              <TableCell>{user.id}</TableCell>
+              <TableCell>{user.login}</TableCell>
+              <TableCell align="center">
+                <Tooltip title="Просмотреть профиль">
+                  <IconButton
+                    size="small"
+                    onClick={() => navigate(`/profile/${user.id}`)}
+                    sx={{ mr: 1 }}
+                  >
+                    <Eye size={18} />
+                  </IconButton>
+                </Tooltip>
+                {currentUser?.id === user.id && (
+                  <Tooltip title="Редактировать">
+                    <IconButton
+                      size="small"
+                      onClick={() => navigate(`/profile/${user.id}/edit`)}
+                    >
+                      <Edit2 size={18} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+};
+```
+
+## 6. Обновляем хук useUsers с поиском и сортировкой (src/hooks/useUsers.ts)
+
+```typescript
+import { useState, useEffect } from 'react';
+import { getUsers } from '../api/users';
+import { User } from '../types';
+import { useLoading } from '../contexts/LoadingContext';
+import { useSort } from './useSort';
+import { useSearch } from './useSearch';
+import { usePagination } from './usePagination';
+
+export const useUsers = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const { withLoading } = useLoading();
+
+  // Сортировка
+  const { sortedData, sortConfig, requestSort } = useSort<User>(users, {
+    key: 'id',
+    direction: 'asc',
+  });
+
+  // Поиск
+  const {
+    searchText,
+    filteredData: searchedUsers,
+    handleSearch,
+    clearSearch,
+  } = useSearch({
+    data: sortedData,
+    searchFields: ['login', 'name', 'id'],
+  });
+
+  // Пагинация
+  const {
+    paginatedData,
+    page,
+    rowsPerPage,
+    rowsPerPageOptions,
+    handleChangePage,
+    handleChangeRowsPerPage,
+    resetPagination,
+    totalCount,
+    from,
+    to,
+  } = usePagination(searchedUsers, { initialRowsPerPage: 5 });
+
+  // Сброс пагинации при поиске
+  useEffect(() => {
+    resetPagination();
+  }, [searchText, resetPagination]);
+
+  const loadUsers = async () => {
+    try {
+      setError(null);
+      const data = await withLoading(getUsers());
+      setUsers(data);
+    } catch (err) {
+      setError('Не удалось загрузить пользователей');
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  return {
+    // Данные
+    users: paginatedData,
+    allUsers: users,
+    filteredCount: searchedUsers.length,
+    totalCount: users.length,
+    error,
+    refetch: loadUsers,
+    
+    // Сортировка
+    sortConfig,
+    requestSort,
+    
+    // Поиск
+    searchText,
+    handleSearch,
+    clearSearch,
+    
+    // Пагинация
+    page,
+    rowsPerPage,
+    rowsPerPageOptions,
+    handleChangePage,
+    handleChangeRowsPerPage,
+    from,
+    to,
+  };
+};
+```
+
+## 7. Обновляем страницу пользователей (src/pages/UsersPage.tsx)
+
+```typescript
+import React from 'react';
+import {
+  Container,
+  Typography,
+  Box,
+  Button,
+  Paper,
+  Chip,
+  Stack,
+  Badge,
+} from '@mui/material';
+import {
+  RefreshCw,
+  Users as UsersIcon,
+  Filter,
+  ChevronUp,
+  ChevronDown,
+} from 'lucide-react';
+import { useUsers } from '../hooks/useUsers';
+import { useLoading } from '../contexts/LoadingContext';
+import { useAuth } from '../contexts/AuthContext';
+import { UsersTable } from '../components/UsersTable';
+import { SearchBar } from '../components/SearchBar';
+import { PaginationControls } from '../components/PaginationControls';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { ButtonLoader } from '../components/ButtonLoader';
+
+export const UsersPage = () => {
+  const {
+    users,
+    filteredCount,
+    totalCount,
+    error,
+    refetch,
+    sortConfig,
+    requestSort,
+    searchText,
+    handleSearch,
+    clearSearch,
+    page,
+    rowsPerPage,
+    rowsPerPageOptions,
+    handleChangePage,
+    handleChangeRowsPerPage,
+    from,
+    to,
+  } = useUsers();
+
+  const { isLoading } = useLoading();
+  const { token } = useAuth();
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Paper sx={{ p: 3 }}>
+        {/* Заголовок */}
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+          <Box display="flex" alignItems="center" gap={2}>
+            <UsersIcon size={28} color="#3f51b5" />
+            <Typography variant="h4">
+              Пользователи
+            </Typography>
+            <Chip
+              label={`Всего: ${totalCount}`}
+              size="small"
+              color="primary"
+              variant="outlined"
+            />
+            {searchText && (
+              <Chip
+                label={`Найдено: ${filteredCount}`}
+                size="small"
+                color="success"
+                variant="outlined"
+                onDelete={clearSearch}
+              />
+            )}
+          </Box>
+          
+          <Button
+            variant="contained"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            startIcon={isLoading ? <ButtonLoader /> : <RefreshCw size={18} />}
+          >
+            {isLoading ? 'Загрузка...' : 'Обновить'}
+          </Button>
+        </Box>
+
+        {/* Поиск */}
+        <Box mb={3}>
+          <SearchBar
+            value={searchText}
+            onChange={handleSearch}
+            placeholder="Поиск по логину, имени или ID..."
+            disabled={isLoading}
+          />
+        </Box>
+
+        {/* Информация о текущей странице */}
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+          <Typography variant="body2" color="text.secondary">
+            Показаны записи {from}-{to} из {filteredCount}
+          </Typography>
+          
+          {sortConfig.key && (
+            <Chip
+              icon={sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              label={`Сортировка по ${sortConfig.key} (${sortConfig.direction === 'asc' ? 'возр' : 'убыв'})`}
+              size="small"
+              variant="outlined"
+              onDelete={() => requestSort('id')}
+            />
+          )}
+        </Box>
+
+        {error && <ErrorMessage message={error} onRetry={refetch} />}
+
+        {/* Таблица */}
+        <UsersTable
+          users={users}
+          sortConfig={sortConfig}
+          onSort={requestSort}
+        />
+
+        {/* Пагинация */}
+        {filteredCount > 0 && (
+          <PaginationControls
+            count={filteredCount}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={rowsPerPageOptions}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+          />
+        )}
+
+        {/* Информация о JWT */}
+        {token && (
+          <Box mt={2} p={2} bgcolor="#f5f5f5" borderRadius={1}>
+            <Typography variant="caption" color="text.secondary">
+              JWT токен активен • Запросы авторизованы
+            </Typography>
+          </Box>
+        )}
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 8. Создаем демо-страницу для тестирования (src/pages/TableDemoPage.tsx)
+
+```typescript
+import React from 'react';
+import {
+  Container,
+  Typography,
+  Box,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  Alert,
+} from '@mui/material';
+import {
+  Table2,
+  Search,
+  ArrowUpDown,
+  LayoutList,
+} from 'lucide-react';
+import { useUsers } from '../hooks/useUsers';
+import { UsersTable } from '../components/UsersTable';
+import { SearchBar } from '../components/SearchBar';
+import { PaginationControls } from '../components/PaginationControls';
+
+export const TableDemoPage = () => {
+  const {
+    users,
+    filteredCount,
+    totalCount,
+    sortConfig,
+    requestSort,
+    searchText,
+    handleSearch,
+    clearSearch,
+    page,
+    rowsPerPage,
+    rowsPerPageOptions,
+    handleChangePage,
+    handleChangeRowsPerPage,
+    from,
+    to,
+  } = useUsers();
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Typography variant="h3" gutterBottom align="center">
+        Демо таблицы
+      </Typography>
+      
+      <Typography variant="subtitle1" color="text.secondary" paragraph align="center">
+        Сортировка, поиск и пагинация в действии
+      </Typography>
+
+      <Grid container spacing={3} sx={{ mb: 4 }}>
+        <Grid item xs={12} md={4}>
+          <Card>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <ArrowUpDown size={20} color="#3f51b5" />
+                <Typography variant="h6">Сортировка</Typography>
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Нажмите на заголовки столбцов для сортировки.
+                Активный столбец подсвечивается.
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} md={4}>
+          <Card>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <Search size={20} color="#3f51b5" />
+                <Typography variant="h6">Поиск</Typography>
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Поиск по логину, имени или ID.
+                Количество результатов обновляется в реальном времени.
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} md={4}>
+          <Card>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <LayoutList size={20} color="#3f51b5" />
+                <Typography variant="h6">Пагинация</Typography>
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Настраиваемое количество строк на странице.
+                Показывает текущий диапазон записей.
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      <Paper sx={{ p: 3 }}>
+        <Box display="flex" alignItems="center" gap={2} mb={3}>
+          <Table2 size={24} color="#3f51b5" />
+          <Typography variant="h5">Таблица пользователей</Typography>
+          <Box flex={1} />
+          <Chip
+            label={`Всего: ${totalCount}`}
+            color="primary"
+            variant="outlined"
+          />
+          <Chip
+            label={`На странице: ${users.length}`}
+            color="secondary"
+            variant="outlined"
+          />
+        </Box>
+
+        <SearchBar
+          value={searchText}
+          onChange={handleSearch}
+          placeholder="Поиск по таблице..."
+        />
+
+        <Box display="flex" justifyContent="space-between" alignItems="center" my={2}>
+          <Typography variant="body2" color="text.secondary">
+            Показаны {from}-{to} из {filteredCount}
+          </Typography>
+          {searchText && (
+            <Button size="small" onClick={clearSearch}>
+              Очистить поиск
+            </Button>
+          )}
+        </Box>
+
+        <UsersTable
+          users={users}
+          sortConfig={sortConfig}
+          onSort={requestSort}
+        />
+
+        {filteredCount > 0 && (
+          <PaginationControls
+            count={filteredCount}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={rowsPerPageOptions}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+          />
+        )}
+
+        {filteredCount === 0 && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Ничего не найдено. Попробуйте изменить параметры поиска.
+          </Alert>
+        )}
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 9. Обновляем App.tsx с новым маршрутом
+
+```typescript
+// Добавить импорт
+import { TableDemoPage } from './pages/TableDemoPage';
+
+// Добавить маршрут
+<Route path="/table-demo" element={<TableDemoPage />} />
+```
+
+## 10. Обновляем HomePage с ссылкой на демо
+
+```typescript
+// Добавить кнопку в HomePage
+<Button
+  variant="outlined"
+  startIcon={<Table2 size={20} />}
+  onClick={() => navigate('/table-demo')}
+>
+  Демо таблицы
+</Button>
 ```
 
 ## Тестирование функциональности
 
 1. **Сортировка**:
-   - Нажмите на заголовок столбца "ID" - данные отсортируются по ID
-   - Повторный клик изменит направление сортировки
-   - Заголовок активного столбца подсвечивается
+   - Нажмите на заголовки столбцов "ID" или "Логин"
+   - Данные должны сортироваться по выбранному полю
+   - Иконка показывает направление сортировки
 
-2. **Пагинация**:
-   - По умолчанию отображается 5 строк на странице
-   - Можно изменить количество строк (5, 10, 25, 50)
-   - Работают кнопки переключения страниц
-
-3. **Поиск**:
+2. **Поиск**:
    - Введите текст в поле поиска
-   - Таблица отфильтруется по логину или имени
-   - Отображается количество найденных пользователей
-   - Кнопка "крестик" очищает поиск
+   - Таблица должна фильтроваться в реальном времени
+   - Показывается количество найденных записей
+   - Можно очистить поиск крестиком или кнопкой
+
+3. **Пагинация**:
+   - Используйте кнопки для переключения страниц
+   - Измените количество строк на странице
+   - Показывается текущий диапазон записей
 
 4. **Интеграция**:
-   - Все функции работают вместе
-   - Поиск применяется к полному набору данных
-   - Сортировка работает с отфильтрованными данными
-   - Пагинация работает с отсортированными и отфильтрованными данными
+   - Поиск и сортировка работают вместе
+   - Пагинация сбрасывается при изменении поиска
+   - Все функции оптимизированы через useMemo
 
-## Сравнение Angular vs React подходов
+## Что получилось:
 
-| Angular | React |
-|---------|-------|
-| `MatTableDataSource` с sort/paginator | Локальное состояние + кастомные хуки |
-| `@ViewChild(MatSort)` | `useState` для сортировки |
-| `(matSortChange)="announceSortChange()"` | `onClick` на `TableSortLabel` |
-| `mat-paginator` с `[pageSizeOptions]` | `TablePagination` компонент |
-| `[(ngModel)]` для поиска | Контролируемый `TextField` |
-| Фильтрация через `filter()` | `useMemo` для оптимизации |
-
-## Команды Git
-
-```bash
-# Проверка статуса
-git status
-
-# Создание ветки sprint12
-git switch -c sprint12
-
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint12: Сортировка, пагинация и поиск"
-
-# Переключение на master
-git switch master
-
-# Ребейз sprint12 в master
-git rebase sprint12
-```
-
-Эта реализация полностью повторяет функциональность Angular с:
-- Сортировкой по всем столбцам таблицы
-- Пагинацией с настраиваемым количеством строк
-- Поиском с фильтрацией в реальном времени
-- Отображением количества отфильтрованных пользователей
-- Интеграцией всех функций для удобной работы с данными
+✅ **Сортировка** - по всем столбцам таблицы
+✅ **Поиск** - фильтрация в реальном времени
+✅ **Пагинация** - настраиваемое количество строк
+✅ **Индикаторы** - показывают текущее состояние
+✅ **Оптимизация** - useMemo для производительности
+✅ **Демо-страница** - для тестирования всех функций

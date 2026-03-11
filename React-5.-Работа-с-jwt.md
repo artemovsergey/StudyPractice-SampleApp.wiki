@@ -1,920 +1,652 @@
-В React для реализации JWT авторизации мы будем использовать:
-- **Axios interceptors** для добавления токена к запросам
-- **Контекст** для хранения состояния пользователя
-- **LocalStorage** для персистентности данных
+# Sprint 5 на React (JWT авторизация)
 
-## 1. Расширение модели User
+Добавляем JWT токены, автоматическое добавление в заголовки и защиту маршрутов.
 
-**src/models/user.entity.ts:**
+## 1. Обновляем типы (src/types.ts)
+
 ```typescript
-export default interface User {
-    id: number;
-    name: string;
-    login: string;
-    token: string; // JWT токен
-}
-```
-
-## 2. Обновление AuthService с инициализацией из localStorage
-
-**src/services/auth.service.ts:**
-```typescript
-import api from './axios.config';
-import User from '../models/user.entity';
-
-class AuthService {
-    private currentUserValue: User | null = null;
-    private listeners: Array<(user: User | null) => void> = [];
-
-    constructor() {
-        // Инициализация пользователя из localStorage при создании сервиса
-        this.initializeUser();
-    }
-
-    private initializeUser() {
-        const userJson = localStorage.getItem('user');
-        if (userJson) {
-            try {
-                const user: User = JSON.parse(userJson);
-                this.currentUserValue = user;
-                console.log('Отправили данные пользователя из localStorage');
-                this.notifyListeners();
-            } catch (error) {
-                console.error('Ошибка парсинга пользователя из localStorage', error);
-                this.currentUserValue = null;
-                localStorage.removeItem('user');
-            }
-        } else {
-            this.currentUserValue = null;
-            console.log('localStorage не содержит данных о пользователе');
-        }
-    }
-
-    async login(credentials: { login: string; password: string }): Promise<User | null> {
-        const response = await api.post<User>('/Users/Login', credentials);
-        const user = response.data;
-        if (user && user.token) {
-            localStorage.setItem('user', JSON.stringify(user));
-            this.currentUserValue = user;
-            this.notifyListeners();
-            return user;
-        }
-        return null;
-    }
-
-    async register(userData: any): Promise<any> {
-        const response = await api.post('/Users', userData);
-        return response.data;
-    }
-
-    logout(): void {
-        localStorage.removeItem('user');
-        this.currentUserValue = null;
-        this.notifyListeners();
-    }
-
-    getCurrentUser(): User | null {
-        return this.currentUserValue;
-    }
-
-    // Для подписки на изменения пользователя (для компонентов)
-    subscribe(listener: (user: User | null) => void) {
-        this.listeners.push(listener);
-        listener(this.currentUserValue); // Немедленно вызвать с текущим значением
-        return () => {
-            this.listeners = this.listeners.filter(l => l !== listener);
-        };
-    }
-
-    private notifyListeners() {
-        this.listeners.forEach(listener => listener(this.currentUserValue));
-    }
-}
-
-export const authService = new AuthService();
-```
-
-## 3. Создание JWT Interceptor для Axios
-
-**src/interceptors/jwt.interceptor.ts:**
-```typescript
-import { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { authService } from '../services/auth.service';
-
-export const jwtRequestInterceptor = (config: InternalAxiosRequestConfig) => {
-    console.log("jwtInterceptor ...");
-    
-    const currentUser = authService.getCurrentUser();
-    
-    if (currentUser && currentUser.token) {
-        config.headers = config.headers || {};
-        config.headers.Authorization = `Bearer ${currentUser.token}`;
-        console.log('JWT токен добавлен к запросу');
-    } else {
-        console.log('Пользователь не авторизован, токен не добавлен');
-    }
-    
-    return config;
+export type User = {
+  id: number;
+  name: string;
+  login: string;
+  token: string; // JWT токен
 };
 
-export const jwtResponseInterceptor = (error: AxiosError) => {
-    if (error.response?.status === 401) {
-        console.log('Получена ошибка 401 Unauthorized');
-        // Опционально: автоматический выход при 401 ошибке
-        // authService.logout();
-    }
-    return Promise.reject(error);
+export type LoginData = {
+  login: string;
+  password: string;
+};
+
+export type RegisterData = {
+  login: string;
+  password: string;
+  name?: string;
+};
+
+export type AuthResponse = {
+  token: string;
+  user: User;
 };
 ```
 
-## 4. Обновление Axios конфигурации с JWT интерцептором
+## 2. Обновляем API клиент с JWT интерцептором (src/api/client.ts)
 
-**src/services/axios.config.ts:**
 ```typescript
 import axios from 'axios';
-import { environment } from '../environments/environment.development';
-import { requestInterceptor as loadingRequestInterceptor, 
-         responseInterceptor as loadingResponseInterceptor,
-         errorInterceptor as loadingErrorInterceptor } from '../interceptors/loading.interceptor';
-import { errorInterceptor as httpErrorInterceptor } from '../interceptors/error.interceptor';
-import { jwtRequestInterceptor, jwtResponseInterceptor } from '../interceptors/jwt.interceptor';
 
-const api = axios.create({
-    baseURL: environment.api,
-    headers: {
-        'Content-Type': 'application/json'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5071/api/v1';
+
+let activeRequests = 0;
+let loadingCallback: ((loading: boolean) => void) | null = null;
+
+export const setLoadingCallback = (callback: (loading: boolean) => void) => {
+  loadingCallback = callback;
+};
+
+const updateLoadingState = () => {
+  if (loadingCallback) {
+    loadingCallback(activeRequests > 0);
+  }
+};
+
+// Функция для получения токена из localStorage
+const getToken = () => {
+  const userStr = localStorage.getItem('user');
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      return user.token;
+    } catch {
+      return null;
     }
+  }
+  return null;
+};
+
+export const apiClient = axios.create({
+  baseURL: API_URL,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// Порядок важен: сначала JWT, потом Loading, потом остальные
+// JWT интерцептор - добавляет токен к каждому запросу
+apiClient.interceptors.request.use((config) => {
+  const token = getToken();
+  
+  // Не добавляем токен для запросов авторизации
+  const isAuthRequest = config.url?.includes('/Users/Login') || config.url?.includes('/Users/Register');
+  
+  if (token && !isAuthRequest) {
+    config.headers.Authorization = `Bearer ${token}`;
+    console.log('JWT токен добавлен к запросу');
+  }
 
-// Request interceptors (выполняются в порядке добавления)
-api.interceptors.request.use(jwtRequestInterceptor);
-api.interceptors.request.use(loadingRequestInterceptor);
+  activeRequests++;
+  updateLoadingState();
+  return config;
+});
 
-// Response interceptors (выполняются в обратном порядке)
-api.interceptors.response.use(
-    (response) => {
-        // Сначала обрабатываем loading, потом возвращаем response
-        const result = loadingResponseInterceptor(response);
-        return result;
-    },
-    (error) => {
-        // Обрабатываем ошибки в порядке: loading -> jwt -> http
-        loadingErrorInterceptor(error);
-        jwtResponseInterceptor(error);
-        return httpErrorInterceptor(error);
+apiClient.interceptors.response.use(
+  (response) => {
+    activeRequests--;
+    updateLoadingState();
+    return response;
+  },
+  (error) => {
+    activeRequests--;
+    updateLoadingState();
+
+    // Если получили 401 - токен истек или недействителен
+    if (error.response?.status === 401) {
+      console.log('Получена ошибка 401 Unauthorized');
+      // Можно автоматически выйти
+      localStorage.removeItem('user');
+      window.dispatchEvent(new Event('storage')); // Уведомляем другие вкладки
     }
-);
 
-export default api;
+    return Promise.reject(error);
+  }
+);
 ```
 
-## 5. Обновление AuthContext для работы с JWT
+## 3. Обновляем API для авторизации (src/api/auth.ts)
 
-**src/contexts/AuthContext.tsx:**
-```tsx
+```typescript
+import { apiClient } from './client';
+import { User } from '../types';
+
+export const login = async (login: string, password: string): Promise<User> => {
+  const response = await apiClient.post('/Users/Login', { login, password });
+  return response.data;
+};
+
+export const register = async (data: { login: string; password: string; name?: string }) => {
+  const response = await apiClient.post('/Users', data);
+  return response.data;
+};
+```
+
+## 4. Обновляем контекст авторизации (src/contexts/AuthContext.tsx)
+
+```typescript
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import User from '../models/user.entity';
-import { authService } from '../services/auth.service';
-import toast from 'react-hot-toast';
+import { User } from '../types';
+import { login as loginApi, register as registerApi } from '../api/auth';
 
-interface AuthContextType {
-    currentUser: User | null;
-    login: (login: string, password: string) => Promise<User | null>;
-    register: (userData: any) => Promise<any>;
-    logout: () => void;
-    loading: boolean;
-}
+type AuthContextType = {
+  user: User | null;
+  loading: boolean;
+  login: (login: string, password: string) => Promise<void>;
+  register: (data: { login: string; password: string; name?: string }) => Promise<void>;
+  logout: () => void;
+  token: string | null;
+};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Загружаем пользователя из localStorage при старте
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    if (savedUser) {
+      try {
+        const parsedUser = JSON.parse(savedUser);
+        setUser(parsedUser);
+        console.log('Пользователь загружен из localStorage');
+      } catch (error) {
+        console.error('Ошибка парсинга пользователя', error);
+        localStorage.removeItem('user');
+      }
+    }
+    setLoading(false);
+  }, []);
+
+  // Следим за изменениями в localStorage (для нескольких вкладок)
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'user') {
+        if (e.newValue) {
+          setUser(JSON.parse(e.newValue));
+        } else {
+          setUser(null);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const login = async (login: string, password: string) => {
+    const user = await loginApi(login, password);
+    localStorage.setItem('user', JSON.stringify(user));
+    setUser(user);
+  };
+
+  const register = async (data: { login: string; password: string; name?: string }) => {
+    await registerApi(data);
+    // После регистрации не логиним автоматически
+  };
+
+  const logout = () => {
+    localStorage.removeItem('user');
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ 
+      user, 
+      loading, 
+      login, 
+      register, 
+      logout,
+      token: user?.token || null 
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
 export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
-    return context;
-};
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [currentUser, setCurrentUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        // Подписываемся на изменения пользователя из authService
-        const unsubscribe = authService.subscribe((user) => {
-            setCurrentUser(user);
-            setLoading(false);
-        });
-
-        return () => {
-            unsubscribe();
-        };
-    }, []);
-
-    const login = async (login: string, password: string): Promise<User | null> => {
-        try {
-            const user = await authService.login({ login, password });
-            if (user) {
-                toast.success('Успешная авторизация!');
-                return user;
-            }
-            return null;
-        } catch (error: any) {
-            const message = error.response?.data?.message || 'Ошибка авторизации';
-            toast.error(message);
-            throw error;
-        }
-    };
-
-    const register = async (userData: any) => {
-        try {
-            const response = await authService.register(userData);
-            toast.success('Регистрация успешна! Теперь войдите в систему');
-            return response;
-        } catch (error: any) {
-            const errors = error.response?.data?.errors;
-            if (errors) {
-                Object.values(errors).forEach((err: any) => {
-                    toast.error(err[0]);
-                });
-            } else {
-                toast.error(error.response?.data?.message || 'Ошибка регистрации');
-            }
-            throw error;
-        }
-    };
-
-    const logout = () => {
-        authService.logout();
-        toast.success('Вы вышли из системы');
-    };
-
-    const value = {
-        currentUser,
-        login,
-        register,
-        logout,
-        loading
-    };
-
-    return (
-        <AuthContext.Provider value={value}>
-            {children}
-        </AuthContext.Provider>
-    );
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
 };
 ```
 
-## 6. Обновление компонента Auth для работы с JWT
+## 5. Создаем компонент ProtectedRoute (src/components/ProtectedRoute.tsx)
 
-**src/pages/Auth.tsx:**
-```tsx
-import React, { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import {
-    Container,
-    Paper,
-    Typography,
-    TextField,
-    Button,
-    IconButton,
-    InputAdornment,
-    Alert,
-    Box
-} from '@mui/material';
-import { Visibility, VisibilityOff, Login as LoginIcon } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import './Auth.css';
-
-interface AuthFormData {
-    login: string;
-    password: string;
-}
-
-const Auth: React.FC = () => {
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [loginError, setLoginError] = useState<string | null>(null);
-    const { login, currentUser } = useAuth();
-    const navigate = useNavigate();
-
-    // Если пользователь уже авторизован, перенаправляем на главную
-    React.useEffect(() => {
-        if (currentUser) {
-            navigate('/');
-        }
-    }, [currentUser, navigate]);
-
-    const {
-        control,
-        handleSubmit,
-        formState: { errors, isValid }
-    } = useForm<AuthFormData>({
-        mode: 'onChange',
-        defaultValues: {
-            login: '',
-            password: ''
-        }
-    });
-
-    const validateLogin = (value: string) => {
-        if (!value) {
-            return 'Логин обязателен';
-        }
-        return undefined;
-    };
-
-    const validatePassword = (value: string) => {
-        if (!value) {
-            return 'Пароль обязателен';
-        }
-        if (value.length < 3) {
-            return 'Пароль должен содержать минимум 3 символа';
-        }
-        return undefined;
-    };
-
-    const onSubmit = async (data: AuthFormData) => {
-        try {
-            setLoading(true);
-            setLoginError(null);
-            const user = await login(data.login, data.password);
-            if (user) {
-                navigate('/');
-            }
-        } catch (error: any) {
-            setLoginError(error.response?.data?.message || 'Неверный логин или пароль');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <Container maxWidth="sm" className="auth-container">
-            <Paper elevation={3} className="auth-paper">
-                <Typography 
-                    variant="h4" 
-                    component="h1" 
-                    gutterBottom 
-                    align="center"
-                    style={{ color: '#3F51B5', fontWeight: 500 }}
-                >
-                    Авторизация
-                </Typography>
-                
-                <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
-                    {loginError && (
-                        <Alert severity="error" onClose={() => setLoginError(null)}>
-                            {loginError}
-                        </Alert>
-                    )}
-                    
-                    <Controller
-                        name="login"
-                        control={control}
-                        rules={{ validate: validateLogin }}
-                        render={({ field }) => (
-                            <TextField
-                                {...field}
-                                fullWidth
-                                label="Login"
-                                variant="outlined"
-                                error={!!errors.login}
-                                helperText={errors.login?.message}
-                                disabled={loading}
-                                autoComplete="off"
-                                required
-                            />
-                        )}
-                    />
-                    
-                    <Controller
-                        name="password"
-                        control={control}
-                        rules={{ validate: validatePassword }}
-                        render={({ field }) => (
-                            <TextField
-                                {...field}
-                                fullWidth
-                                label="Password"
-                                type={showPassword ? 'text' : 'password'}
-                                variant="outlined"
-                                error={!!errors.password}
-                                helperText={errors.password?.message}
-                                disabled={loading}
-                                autoComplete="off"
-                                required
-                                InputProps={{
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                edge="end"
-                                            >
-                                                {showPassword ? <VisibilityOff /> : <Visibility />}
-                                            </IconButton>
-                                        </InputAdornment>
-                                    )
-                                }}
-                            />
-                        )}
-                    />
-                    
-                    <Button
-                        fullWidth
-                        type="submit"
-                        variant="contained"
-                        color="primary"
-                        size="large"
-                        disabled={!isValid || loading}
-                        startIcon={<LoginIcon />}
-                        className="submit-button"
-                    >
-                        {loading ? 'Вход...' : 'Войти'}
-                    </Button>
-
-                    <Button
-                        fullWidth
-                        variant="text"
-                        onClick={() => navigate('/sign')}
-                        disabled={loading}
-                    >
-                        Нет аккаунта? Зарегистрироваться
-                    </Button>
-                </form>
-            </Paper>
-        </Container>
-    );
-};
-
-export default Auth;
-```
-
-## 7. Обновление компонента Users для проверки авторизации
-
-**src/pages/Users.tsx:**
-```tsx
-import React, { useEffect, useState } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    Box,
-    Button,
-    Chip
-} from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { useLoading } from '../contexts/LoadingContext';
-import './Users.css';
-
-const Users: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [refreshKey, setRefreshKey] = useState(0);
-    const { currentUser } = useAuth();
-    const { loading } = useLoading();
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        if (!currentUser) {
-            navigate('/auth');
-            return;
-        }
-        loadUsers();
-    }, [currentUser, navigate, refreshKey]);
-
-    const loadUsers = async () => {
-        try {
-            setError(null);
-            const data = await usersService.getAll();
-            setUsers(data);
-        } catch (err: any) {
-            if (err.response?.status === 401) {
-                setError('Не авторизован. Пожалуйста, войдите в систему.');
-            } else {
-                setError('Не удалось загрузить пользователей');
-            }
-            console.error(err);
-        }
-    };
-
-    const handleRefresh = () => {
-        setRefreshKey(prev => prev + 1);
-    };
-
-    if (!currentUser) {
-        return null;
-    }
-
-    return (
-        <div className="users-container">
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h4" component="h1">
-                    Пользователи: {users.length}
-                </Typography>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<RefreshIcon />}
-                    onClick={handleRefresh}
-                    disabled={loading}
-                >
-                    Обновить
-                </Button>
-            </Box>
-
-            {loading && (
-                <Chip 
-                    label="Загрузка данных..." 
-                    color="info" 
-                    size="small" 
-                    sx={{ mb: 2 }}
-                />
-            )}
-            
-            {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    {error}
-                </Alert>
-            )}
-            
-            {users.length === 0 && !loading && !error ? (
-                <Alert severity="warning">
-                    Сервер API не активен или нет пользователей
-                </Alert>
-            ) : (
-                <TableContainer component={Paper} elevation={3}>
-                    <Table sx={{ minWidth: 650 }} aria-label="simple table">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>ID</TableCell>
-                                <TableCell>Имя</TableCell>
-                                <TableCell>Логин</TableCell>
-                                <TableCell>Токен (первые символы)</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {users.map((user) => (
-                                <TableRow key={user.id}>
-                                    <TableCell>{user.id}</TableCell>
-                                    <TableCell>{user.name}</TableCell>
-                                    <TableCell>{user.login || '-'}</TableCell>
-                                    <TableCell>
-                                        {user.token ? `${user.token.substring(0, 15)}...` : '-'}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            )}
-        </div>
-    );
-};
-
-export default Users;
-```
-
-## 8. Обновление компонента Home для отображения информации о пользователе
-
-**src/pages/Home.tsx:**
-```tsx
-import React from 'react';
-import { Typography, Box, Paper, Chip } from '@mui/material';
-import { useAuth } from '../contexts/AuthContext';
-import './Home.css';
-
-const Home: React.FC = () => {
-    const { currentUser } = useAuth();
-
-    return (
-        <Box className="home-container">
-            <Paper elevation={3} className="home-paper">
-                {currentUser ? (
-                    <>
-                        <Typography variant="h3" component="h1" gutterBottom>
-                            Добро пожаловать, {currentUser.login}!
-                        </Typography>
-                        <Box mt={2} display="flex" gap={2} justifyContent="center">
-                            <Chip 
-                                label={`ID: ${currentUser.id}`} 
-                                color="primary" 
-                                variant="outlined" 
-                            />
-                            <Chip 
-                                label="JWT токен активен" 
-                                color="success" 
-                                variant="outlined" 
-                            />
-                        </Box>
-                        <Box mt={3} p={2} bgcolor="#f5f5f5" borderRadius={1}>
-                            <Typography variant="body2" color="textSecondary">
-                                Токен: {currentUser.token ? `${currentUser.token.substring(0, 30)}...` : 'Нет токена'}
-                            </Typography>
-                        </Box>
-                    </>
-                ) : (
-                    <Typography variant="h3" component="h1" align="center">
-                        Добро пожаловать
-                    </Typography>
-                )}
-            </Paper>
-        </Box>
-    );
-};
-
-export default Home;
-```
-
-**src/pages/Home.css:**
-```css
-.home-container {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 1rem;
-    margin: 1rem;
-    justify-content: center;
-    align-items: center;
-    min-height: 80vh;
-}
-
-.home-paper {
-    padding: 3rem;
-    max-width: 600px;
-    width: 100%;
-    text-align: center;
-}
-```
-
-## 9. Обновление компонента Header для отображения статуса авторизации
-
-**src/components/Header.tsx:**
-```tsx
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-    AppBar,
-    Toolbar,
-    Button,
-    Box,
-    Chip,
-    Avatar,
-    Menu,
-    MenuItem,
-    IconButton,
-    Tooltip
-} from '@mui/material';
-import HomeIcon from '@mui/icons-material/Home';
-import PeopleIcon from '@mui/icons-material/People';
-import LoginIcon from '@mui/icons-material/Login';
-import LogoutIcon from '@mui/icons-material/Logout';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import { useAuth } from '../contexts/AuthContext';
-import { useGlobalLoading } from '../hooks/useLoading';
-import './Header.css';
-
-const Header: React.FC = () => {
-    const navigate = useNavigate();
-    const { currentUser, logout } = useAuth();
-    const isLoading = useGlobalLoading();
-    const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-
-    const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
-        setAnchorEl(event.currentTarget);
-    };
-
-    const handleClose = () => {
-        setAnchorEl(null);
-    };
-
-    const handleLogout = () => {
-        handleClose();
-        logout();
-        navigate('/auth');
-    };
-
-    return (
-        <AppBar position="static" color="primary">
-            <Toolbar className="toolbar">
-                <Box className="nav-buttons">
-                    <Button
-                        color="inherit"
-                        onClick={() => navigate('/')}
-                        startIcon={<HomeIcon />}
-                        disabled={isLoading}
-                    >
-                        Home
-                    </Button>
-
-                    {currentUser && (
-                        <Button
-                            color="inherit"
-                            onClick={() => navigate('/users')}
-                            startIcon={<PeopleIcon />}
-                            disabled={isLoading}
-                        >
-                            Пользователи
-                        </Button>
-                    )}
-                </Box>
-
-                <Box display="flex" alignItems="center" gap={2}>
-                    {currentUser && (
-                        <>
-                            <Chip 
-                                label={`${currentUser.login}`}
-                                size="small"
-                                variant="outlined"
-                                sx={{ color: 'white', borderColor: 'white' }}
-                            />
-                            <Tooltip title="Профиль">
-                                <IconButton
-                                    size="large"
-                                    aria-label="account of current user"
-                                    aria-controls="menu-appbar"
-                                    aria-haspopup="true"
-                                    onClick={handleMenu}
-                                    color="inherit"
-                                >
-                                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
-                                        {currentUser.login.charAt(0).toUpperCase()}
-                                    </Avatar>
-                                </IconButton>
-                            </Tooltip>
-                            <Menu
-                                id="menu-appbar"
-                                anchorEl={anchorEl}
-                                anchorOrigin={{
-                                    vertical: 'bottom',
-                                    horizontal: 'right',
-                                }}
-                                keepMounted
-                                transformOrigin={{
-                                    vertical: 'top',
-                                    horizontal: 'right',
-                                }}
-                                open={Boolean(anchorEl)}
-                                onClose={handleClose}
-                            >
-                                <MenuItem disabled>
-                                    <Typography variant="caption">
-                                        ID: {currentUser.id}
-                                    </Typography>
-                                </MenuItem>
-                                <MenuItem onClick={handleLogout}>
-                                    <LogoutIcon fontSize="small" sx={{ mr: 1 }} />
-                                    Выйти
-                                </MenuItem>
-                            </Menu>
-                        </>
-                    )}
-                    
-                    {!currentUser && (
-                        <Button
-                            color="inherit"
-                            onClick={() => navigate('/auth')}
-                            startIcon={<LoginIcon />}
-                            disabled={isLoading}
-                        >
-                            Авторизация
-                        </Button>
-                    )}
-                </Box>
-            </Toolbar>
-        </AppBar>
-    );
-};
-
-export default Header;
-```
-
-## 10. Обновление Error Interceptor для обработки 401 ошибок
-
-**src/interceptors/error.interceptor.ts:**
 ```typescript
-import { AxiosError } from 'axios';
-import toast from 'react-hot-toast';
+import React from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { CircularProgress, Box } from '@mui/material';
 
-export const errorInterceptor = (error: AxiosError) => {
-    if (error.response) {
-        console.log('Error in interceptor:', error.response.data);
-        
-        switch (error.response.status) {
-            case 400:
-                const errorData = error.response.data as any;
-                if (errorData.errors) {
-                    const modalStateErrors: string[] = [];
-                    Object.keys(errorData.errors).forEach(key => {
-                        if (errorData.errors[key]) {
-                            modalStateErrors.push(...errorData.errors[key]);
-                        }
-                    });
-                    toast.error(modalStateErrors.join(', '), { duration: 3000 });
-                } else {
-                    toast.error(`${error.response.statusText}: ${errorData.message}`, { duration: 3000 });
-                }
-                break;
+type ProtectedRouteProps = {
+  children: React.ReactNode;
+};
 
-            case 401:
-                console.log('401 Unauthorized - проверьте JWT токен');
-                toast.error('Не авторизован. Пожалуйста, войдите в систему.', { duration: 3000 });
-                // Можно добавить автоматический редирект на страницу входа
-                // window.location.href = '/auth';
-                break;
+export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
 
-            case 403:
-                toast.error('Доступ запрещен', { duration: 3000 });
-                break;
+  if (loading) {
+    return (
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
+        <CircularProgress />
+      </Box>
+    );
+  }
 
-            case 404:
-                toast.error('Ресурс не найден', { duration: 3000 });
-                break;
+  if (!user) {
+    // Сохраняем текущий URL для редиректа после входа
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
 
-            case 500:
-                toast.error('Ошибка сервера', { duration: 3000 });
-                break;
-
-            default:
-                toast.error('Произошла непредвиденная ошибка', { duration: 3000 });
-                console.log(error);
-                break;
-        }
-    }
-    return Promise.reject(error);
+  return <>{children}</>;
 };
 ```
 
-## 11. Тестирование JWT авторизации
+## 6. Обновляем страницу пользователей с защитой (src/pages/UsersPage.tsx)
 
-Для тестирования защищенного endpoint'а на бекенде:
+```typescript
+import React from 'react';
+import { Container, Typography, Box, Button, Paper, Chip } from '@mui/material';
+import { RefreshCw, Users as UsersIcon, Shield } from 'lucide-react';
+import { useUsers } from '../hooks/useUsers';
+import { useLoading } from '../contexts/LoadingContext';
+import { useAuth } from '../contexts/AuthContext';
+import { UsersTable } from '../components/UsersTable';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { ButtonLoader } from '../components/ButtonLoader';
 
-**UsersController.cs (на бекенде):**
-```csharp
-[Authorize]
-[HttpGet]
-public IActionResult GetUsers()
-{
-    var users = _context.Users.ToList();
-    return Ok(users);
+export const UsersPage = () => {
+  const { users, error, refetch, totalCount } = useUsers();
+  const { isLoading } = useLoading();
+  const { user, token } = useAuth();
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Paper sx={{ p: 3 }}>
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+          <Box display="flex" alignItems="center" gap={1}>
+            <UsersIcon size={28} color="#3f51b5" />
+            <Typography variant="h4">
+              Пользователи {totalCount > 0 && `(${totalCount})`}
+            </Typography>
+            {token && (
+              <Chip 
+                icon={<Shield size={14} />}
+                label="JWT активен" 
+                size="small" 
+                color="success"
+                sx={{ ml: 2 }}
+              />
+            )}
+            {isLoading && (
+              <Chip 
+                label="Загрузка..." 
+                size="small" 
+                color="primary"
+                sx={{ ml: 2 }}
+              />
+            )}
+          </Box>
+          
+          <Button
+            variant="contained"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            startIcon={isLoading ? <ButtonLoader /> : <RefreshCw size={18} />}
+          >
+            {isLoading ? 'Загрузка...' : 'Обновить'}
+          </Button>
+        </Box>
+
+        {error && <ErrorMessage message={error} onRetry={refetch} />}
+
+        <UsersTable users={users} />
+
+        {token && (
+          <Box mt={2} p={2} bgcolor="#f5f5f5" borderRadius={1}>
+            <Typography variant="caption" color="text.secondary">
+              JWT токен: {token.substring(0, 30)}...
+            </Typography>
+          </Box>
+        )}
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 7. Обновляем страницу профиля (src/pages/ProfilePage.tsx)
+
+```typescript
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { 
+  Container, Typography, Box, Paper, Avatar, 
+  Chip, CircularProgress, Alert, Button, Divider 
+} from '@mui/material';
+import { User as UserIcon, Shield, Mail, Calendar, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserById } from '../api/users';
+import { User } from '../types';
+
+export const ProfilePage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const loadUser = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const data = await getUserById(parseInt(id));
+        setUser(data);
+      } catch (err) {
+        setError('Не удалось загрузить профиль');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadUser();
+  }, [id]);
+
+  const isOwnProfile = currentUser?.id === user?.id;
+
+  if (loading) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error || !user) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Alert severity="error">{error || 'Пользователь не найден'}</Alert>
+        <Button startIcon={<ArrowLeft size={18} />} onClick={() => navigate(-1)} sx={{ mt: 2 }}>
+          Назад
+        </Button>
+      </Container>
+    );
+  }
+
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Button startIcon={<ArrowLeft size={18} />} onClick={() => navigate(-1)} sx={{ mb: 2 }}>
+        Назад
+      </Button>
+
+      <Paper sx={{ p: 4 }}>
+        <Box display="flex" flexDirection="column" alignItems="center" mb={3}>
+          <Avatar sx={{ width: 100, height: 100, bgcolor: isOwnProfile ? 'primary.main' : 'secondary.main', mb: 2 }}>
+            <UserIcon size={50} />
+          </Avatar>
+          
+          <Typography variant="h4" gutterBottom>
+            {user.name || user.login}
+          </Typography>
+          
+          <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+            @{user.login}
+          </Typography>
+
+          {isOwnProfile && (
+            <Chip 
+              icon={<Shield size={14} />}
+              label="Это вы" 
+              color="primary" 
+              sx={{ mt: 1 }}
+            />
+          )}
+        </Box>
+
+        <Divider sx={{ my: 3 }} />
+
+        <Box display="flex" flexDirection="column" gap={2}>
+          <Box display="flex" alignItems="center" gap={2}>
+            <UserIcon size={20} color="#666" />
+            <Typography variant="body1">
+              <strong>ID:</strong> {user.id}
+            </Typography>
+          </Box>
+
+          <Box display="flex" alignItems="center" gap={2}>
+            <Mail size={20} color="#666" />
+            <Typography variant="body1">
+              <strong>Логин:</strong> {user.login}
+            </Typography>
+          </Box>
+
+          {user.token && (
+            <Box display="flex" alignItems="center" gap={2}>
+              <Shield size={20} color="#4caf50" />
+              <Typography variant="body1">
+                <strong>JWT токен:</strong> активен
+              </Typography>
+            </Box>
+          )}
+        </Box>
+
+        {isOwnProfile && currentUser?.token && (
+          <Box mt={3} p={2} bgcolor="#f5f5f5" borderRadius={1}>
+            <Typography variant="caption" display="block" color="text.secondary" gutterBottom>
+              Ваш JWT токен:
+            </Typography>
+            <Typography variant="caption" sx={{ wordBreak: 'break-all' }}>
+              {currentUser.token}
+            </Typography>
+          </Box>
+        )}
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 8. Обновляем Header с отображением токена (src/components/Header.tsx)
+
+```typescript
+import React, { useState } from 'react';
+import { AppBar, Toolbar, Typography, Button, Menu, MenuItem, Avatar, Chip, Box } from '@mui/material';
+import { Home, Users, LogIn, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+
+export const Header = () => {
+  const navigate = useNavigate();
+  const { user, logout, token } = useAuth();
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+
+  const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleLogout = () => {
+    logout();
+    handleClose();
+    navigate('/');
+  };
+
+  const handleProfile = () => {
+    handleClose();
+    if (user) {
+      navigate(`/profile/${user.id}`);
+    }
+  };
+
+  return (
+    <AppBar position="static">
+      <Toolbar>
+        <Typography variant="h6" sx={{ flexGrow: 1 }}>
+          SampleApp
+        </Typography>
+
+        <Button color="inherit" onClick={() => navigate('/')} startIcon={<Home size={20} />}>
+          Главная
+        </Button>
+
+        {user && (
+          <Button color="inherit" onClick={() => navigate('/users')} startIcon={<Users size={20} />}>
+            Пользователи
+          </Button>
+        )}
+
+        {user ? (
+          <>
+            {token && (
+              <Chip 
+                icon={<Shield size={14} />}
+                label="JWT"
+                size="small"
+                sx={{ 
+                  mr: 2, 
+                  bgcolor: 'success.main',
+                  color: 'white',
+                  '& .MuiChip-icon': { color: 'white' }
+                }}
+              />
+            )}
+            
+            <Button color="inherit" onClick={handleMenu} startIcon={<UserIcon size={20} />}>
+              {user.login}
+            </Button>
+            <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
+              <MenuItem onClick={handleProfile}>
+                <UserIcon size={16} style={{ marginRight: 8 }} />
+                Профиль
+              </MenuItem>
+              <MenuItem onClick={handleLogout}>
+                <LogOut size={16} style={{ marginRight: 8 }} />
+                Выйти
+              </MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <Button color="inherit" onClick={() => navigate('/login')} startIcon={<LogIn size={20} />}>
+            Вход
+          </Button>
+        )}
+      </Toolbar>
+    </AppBar>
+  );
+};
+```
+
+## 9. Обновляем App.tsx с защищенными маршрутами
+
+```typescript
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { AuthProvider } from './contexts/AuthContext';
+import { LoadingProvider } from './contexts/LoadingContext';
+import { GlobalLoader } from './components/GlobalLoader';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { Header } from './components/Header';
+import { HomePage } from './pages/HomePage';
+import { UsersPage } from './pages/UsersPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { LoadingDemoPage } from './pages/LoadingDemoPage';
+import { setLoadingCallback } from './api/client';
+import { useLoading } from './contexts/LoadingContext';
+
+const theme = createTheme({
+  palette: {
+    primary: { main: '#3f51b5' },
+  },
+});
+
+const LoadingBridge = () => {
+  const { setLoading } = useLoading();
+  useEffect(() => {
+    setLoadingCallback(setLoading);
+  }, [setLoading]);
+  return null;
+};
+
+function App() {
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <LoadingProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <LoadingBridge />
+            <GlobalLoader message="Загрузка..." />
+            <Header />
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/loading-demo" element={<LoadingDemoPage />} />
+              
+              {/* Защищенные маршруты */}
+              <Route path="/users" element={
+                <ProtectedRoute>
+                  <UsersPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/profile/:id" element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              } />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </LoadingProvider>
+    </ThemeProvider>
+  );
 }
+
+export default App;
 ```
 
-## Проверка работы:
+## 10. Обновляем HomePage с информацией о токене
 
-1. **При обновлении страницы** - пользователь не сбрасывается (данные из localStorage)
-2. **JWT токен автоматически добавляется** к каждому запросу
-3. **При 401 ошибке** - показывается уведомление
-4. **При успешном запросе** - данные загружаются с токеном в заголовке
-
-## Сравнение Angular vs React подходов для JWT
-
-| Angular | React |
-|---------|-------|
-| `HttpInterceptorFn` для JWT | Axios request interceptor |
-| `inject(AuthService)` | Прямой импорт `authService` |
-| `authService.currentUser()` сигнал | `authService.subscribe()` + контекст |
-| `localStorage.getItem('user')` | `localStorage.getItem('user')` |
-| `Bearer ${authService.currentUser()?.token}` | `Bearer ${currentUser.token}` |
-| `[Authorize]` атрибут на API | Та же защита на API |
-
-## Команды Git
-
-```bash
-# Проверка статуса
-git status
-
-# Создание ветки sprint9
-git switch -c sprint9
-
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint9: Работа с jwt на фронтенде"
-
-# Переключение на master
-git switch master
-
-# Ребейз sprint9 в master
-git rebase sprint9
+```typescript
+// В HomePage.tsx добавить отображение токена для авторизованных пользователей
+{user && token && (
+  <Box mt={3} p={2} bgcolor="#f5f5f5" borderRadius={1}>
+    <Typography variant="caption" display="block" color="text.secondary">
+      JWT токен активен
+    </Typography>
+  </Box>
+)}
 ```
 
-Эта реализация полностью повторяет функциональность Angular JWT подхода с:
-- Персистентностью пользователя при обновлении страницы
-- Автоматическим добавлением JWT токена к запросам
-- Обработкой 401 ошибок
-- Интеграцией с Material UI компонентами
+## Тестирование функциональности
+
+1. **Сохранение сессии** - после входа обновите страницу, пользователь должен остаться
+2. **JWT в запросах** - откройте DevTools → Network, проверьте заголовок `Authorization`
+3. **Защита маршрутов** - попробуйте зайти на `/users` без авторизации
+4. **Редирект после входа** - после входа должно вернуть на запрошенную страницу
+5. **Профиль** - проверьте отображение своего и чужого профиля
+
+## Что получилось:
+
+✅ **JWT токены** - автоматически добавляются к запросам
+✅ **Сохранение в localStorage** - пользователь не сбрасывается при обновлении
+✅ **Защита маршрутов** - недоступны без авторизации
+✅ **Редирект с returnUrl** - после входа возвращает на запрошенную страницу
+✅ **Отображение токена** - показываем в интерфейсе
+✅ **Обработка 401 ошибок** - автоматический выход при недействительном токене

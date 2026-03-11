@@ -1,882 +1,944 @@
-В React для создания профиля пользователя мы будем использовать:
-- **Material UI Menu** для выпадающего меню
-- **React Router** для получения параметров из URL
-- **useParams** хук для доступа к id пользователя
-- **AuthGuard** для защиты маршрута профиля
+# Sprint 7 на React (Профиль пользователя)
 
-## 1. Обновление компонента Header с меню профиля
+Добавляем профиль пользователя с меню в хедере и динамическими маршрутами.
 
-**src/components/Header.tsx:**
-```tsx
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-    AppBar,
-    Toolbar,
-    Button,
-    Box,
-    Menu,
-    MenuItem,
-    Avatar,
-    IconButton,
-    Tooltip,
-    Typography,
-    Divider
-} from '@mui/material';
-import HomeIcon from '@mui/icons-material/Home';
-import PeopleIcon from '@mui/icons-material/People';
-import LoginIcon from '@mui/icons-material/Login';
-import LogoutIcon from '@mui/icons-material/Logout';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import { useAuth } from '../contexts/AuthContext';
-import { useGlobalLoading } from '../hooks/useLoading';
-import './Header.css';
+## 1. Обновляем API для пользователей (src/api/users.ts)
 
-const Header: React.FC = () => {
-    const navigate = useNavigate();
-    const { currentUser, logout } = useAuth();
-    const isLoading = useGlobalLoading();
-    
-    // Состояние для меню
-    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const open = Boolean(anchorEl);
+```typescript
+import { apiClient } from './client';
+import { User } from '../types';
 
-    const handleMenuClick = (event: React.MouseEvent<HTMLElement>) => {
-        setAnchorEl(event.currentTarget);
-    };
-
-    const handleMenuClose = () => {
-        setAnchorEl(null);
-    };
-
-    const handleProfileClick = () => {
-        handleMenuClose();
-        if (currentUser) {
-            navigate(`/users/${currentUser.id}`);
-        }
-    };
-
-    const handleLogout = () => {
-        handleMenuClose();
-        logout();
-        navigate('/auth');
-    };
-
-    return (
-        <AppBar position="static" color="primary">
-            <Toolbar className="toolbar">
-                <Box className="nav-buttons">
-                    <Button
-                        color="inherit"
-                        onClick={() => navigate('/')}
-                        startIcon={<HomeIcon />}
-                        disabled={isLoading}
-                    >
-                        Home
-                    </Button>
-
-                    {currentUser && (
-                        <Button
-                            color="inherit"
-                            onClick={() => navigate('/users')}
-                            startIcon={<PeopleIcon />}
-                            disabled={isLoading}
-                        >
-                            Пользователи
-                        </Button>
-                    )}
-                </Box>
-
-                <Box display="flex" alignItems="center" gap={2}>
-                    {currentUser ? (
-                        <>
-                            <Tooltip title="Профиль">
-                                <IconButton
-                                    onClick={handleMenuClick}
-                                    size="small"
-                                    sx={{ ml: 2 }}
-                                    aria-controls={open ? 'account-menu' : undefined}
-                                    aria-haspopup="true"
-                                    aria-expanded={open ? 'true' : undefined}
-                                >
-                                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
-                                        {currentUser.login?.charAt(0).toUpperCase() || 'U'}
-                                    </Avatar>
-                                </IconButton>
-                            </Tooltip>
-                            
-                            <Menu
-                                id="account-menu"
-                                anchorEl={anchorEl}
-                                open={open}
-                                onClose={handleMenuClose}
-                                onClick={handleMenuClose}
-                                transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                                anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                            >
-                                <MenuItem disabled>
-                                    <Typography variant="body2" color="textSecondary">
-                                        {currentUser.login}
-                                    </Typography>
-                                </MenuItem>
-                                <Divider />
-                                <MenuItem onClick={handleProfileClick}>
-                                    <AccountCircleIcon fontSize="small" sx={{ mr: 1 }} />
-                                    Профиль
-                                </MenuItem>
-                                <MenuItem onClick={handleLogout}>
-                                    <LogoutIcon fontSize="small" sx={{ mr: 1 }} />
-                                    Выход
-                                </MenuItem>
-                            </Menu>
-                        </>
-                    ) : (
-                        <Button
-                            color="inherit"
-                            onClick={() => navigate('/auth')}
-                            startIcon={<LoginIcon />}
-                            disabled={isLoading}
-                        >
-                            Авторизация
-                        </Button>
-                    )}
-                </Box>
-            </Toolbar>
-        </AppBar>
-    );
+export const getUsers = async (): Promise<User[]> => {
+  const response = await apiClient.get<User[]>('/Users');
+  return response.data;
 };
 
-export default Header;
+export const getUserById = async (id: number): Promise<User> => {
+  const response = await apiClient.get<User>(`/Users/${id}`);
+  return response.data;
+};
+
+export const createUser = async (user: Partial<User>) => {
+  const response = await apiClient.post('/Users', user);
+  return response.data;
+};
+
+export const updateUser = async (id: number, user: Partial<User>) => {
+  const response = await apiClient.put(`/Users/${id}`, user);
+  return response.data;
+};
+
+export const deleteUser = async (id: number) => {
+  const response = await apiClient.delete(`/Users/${id}`);
+  return response.data;
+};
 ```
 
-## 2. Создание компонента Profile
+## 2. Обновляем компонент Header с меню профиля (src/components/Header.tsx)
 
-**src/pages/Profile.tsx:**
-```tsx
+```typescript
+import React, { useState } from 'react';
+import { 
+  AppBar, Toolbar, Typography, Button, 
+  Menu, MenuItem, Avatar, Box, Divider,
+  IconButton, Tooltip
+} from '@mui/material';
+import { 
+  Home, Users, LogIn, LogOut, 
+  User as UserIcon, Settings, Edit,
+  Shield
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+
+export const Header = () => {
+  const navigate = useNavigate();
+  const { user, logout, token } = useAuth();
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+
+  const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleLogout = () => {
+    logout();
+    handleClose();
+    navigate('/');
+  };
+
+  const handleProfile = () => {
+    handleClose();
+    if (user) {
+      navigate(`/profile/${user.id}`);
+    }
+  };
+
+  const handleEditProfile = () => {
+    handleClose();
+    if (user) {
+      navigate(`/profile/${user.id}/edit`);
+    }
+  };
+
+  const handleSettings = () => {
+    handleClose();
+    navigate('/settings');
+  };
+
+  return (
+    <AppBar position="static">
+      <Toolbar>
+        <Typography 
+          variant="h6" 
+          component="div" 
+          sx={{ flexGrow: 1, cursor: 'pointer' }}
+          onClick={() => navigate('/')}
+        >
+          SampleApp
+        </Typography>
+
+        <Button 
+          color="inherit" 
+          onClick={() => navigate('/')} 
+          startIcon={<Home size={20} />}
+          sx={{ mr: 1 }}
+        >
+          Главная
+        </Button>
+
+        {user && (
+          <Button 
+            color="inherit" 
+            onClick={() => navigate('/users')} 
+            startIcon={<Users size={20} />}
+            sx={{ mr: 1 }}
+          >
+            Пользователи
+          </Button>
+        )}
+
+        {user ? (
+          <>
+            {token && (
+              <Tooltip title="JWT токен активен">
+                <Shield size={20} color="#4caf50" style={{ marginRight: 8 }} />
+              </Tooltip>
+            )}
+            
+            <Tooltip title="Профиль">
+              <IconButton
+                onClick={handleMenu}
+                size="small"
+                sx={{ ml: 1 }}
+                aria-controls={Boolean(anchorEl) ? 'account-menu' : undefined}
+                aria-haspopup="true"
+                aria-expanded={Boolean(anchorEl) ? 'true' : undefined}
+              >
+                <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
+                  {user.login.charAt(0).toUpperCase()}
+                </Avatar>
+              </IconButton>
+            </Tooltip>
+
+            <Menu
+              anchorEl={anchorEl}
+              id="account-menu"
+              open={Boolean(anchorEl)}
+              onClose={handleClose}
+              onClick={handleClose}
+              transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+              anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+              PaperProps={{
+                sx: {
+                  mt: 1.5,
+                  minWidth: 200,
+                  '& .MuiMenuItem-root': {
+                    px: 2,
+                    py: 1,
+                  },
+                },
+              }}
+            >
+              <Box sx={{ px: 2, py: 1 }}>
+                <Typography variant="subtitle2" noWrap>
+                  {user.name || user.login}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  @{user.login}
+                </Typography>
+              </Box>
+              
+              <Divider />
+              
+              <MenuItem onClick={handleProfile}>
+                <UserIcon size={16} style={{ marginRight: 12 }} />
+                Профиль
+              </MenuItem>
+              
+              <MenuItem onClick={handleEditProfile}>
+                <Edit size={16} style={{ marginRight: 12 }} />
+                Редактировать
+              </MenuItem>
+              
+              <MenuItem onClick={handleSettings}>
+                <Settings size={16} style={{ marginRight: 12 }} />
+                Настройки
+              </MenuItem>
+              
+              <Divider />
+              
+              <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
+                <LogOut size={16} style={{ marginRight: 12 }} />
+                Выйти
+              </MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <Button 
+            color="inherit" 
+            onClick={() => navigate('/login')} 
+            startIcon={<LogIn size={20} />}
+          >
+            Вход
+          </Button>
+        )}
+      </Toolbar>
+    </AppBar>
+  );
+};
+```
+
+## 3. Создаем страницу профиля (src/pages/ProfilePage.tsx)
+
+```typescript
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    Container,
-    Paper,
-    Typography,
-    Avatar,
-    Box,
-    Chip,
-    CircularProgress,
-    Alert,
-    Button,
-    Grid,
-    Card,
-    CardContent,
-    Divider
+  Container,
+  Paper,
+  Typography,
+  Box,
+  Avatar,
+  Chip,
+  CircularProgress,
+  Alert,
+  Button,
+  Divider,
+  Card,
+  CardContent,
+  Grid,
+  IconButton,
+  Tooltip,
 } from '@mui/material';
 import {
-    Person as PersonIcon,
-    Email as EmailIcon,
-    Badge as BadgeIcon,
-    ArrowBack as ArrowBackIcon
-} from '@mui/icons-material';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
+  User as UserIcon,
+  Mail,
+  Calendar,
+  Shield,
+  Edit,
+  ArrowLeft,
+  Share2,
+  Star,
+  Award,
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import './Profile.css';
+import { getUserById } from '../api/users';
+import { User } from '../types';
 
-const Profile: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
-    const { currentUser } = useAuth();
-    
-    const [profileUser, setProfileUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
+export const ProfilePage = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (id) {
-            loadUserProfile(parseInt(id));
-        }
-    }, [id]);
-
-    const loadUserProfile = async (userId: number) => {
-        try {
-            setLoading(true);
-            setError(null);
-            console.log('Загрузка профиля пользователя с ID:', userId);
-            const user = await usersService.get(userId);
-            console.log('Получен пользователь:', user);
-            setProfileUser(user);
-        } catch (err: any) {
-            console.error('Ошибка загрузки профиля:', err);
-            setError('Не удалось загрузить профиль пользователя');
-        } finally {
-            setLoading(false);
-        }
+  useEffect(() => {
+    const loadUser = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await getUserById(parseInt(id));
+        setUser(data);
+      } catch (err) {
+        setError('Не удалось загрузить профиль пользователя');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    const handleBack = () => {
-        navigate(-1);
-    };
+    loadUser();
+  }, [id]);
 
-    if (loading) {
-        return (
-            <Container className="profile-container">
-                <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-                    <CircularProgress />
-                </Box>
-            </Container>
-        );
+  const handleBack = () => {
+    navigate(-1);
+  };
+
+  const handleEdit = () => {
+    if (user) {
+      navigate(`/profile/${user.id}/edit`);
     }
+  };
 
-    if (error || !profileUser) {
-        return (
-            <Container className="profile-container">
-                <Alert 
-                    severity="error" 
-                    className="profile-error"
-                    action={
-                        <Button color="inherit" size="small" onClick={handleBack}>
-                            Назад
-                        </Button>
-                    }
-                >
-                    {error || 'Нет пользователя по идентификатору'}
-                </Alert>
-            </Container>
-        );
-    }
+  const handleShare = () => {
+    // В реальном приложении здесь был бы функционал шаринга
+    alert('Ссылка на профиль скопирована');
+  };
 
-    const isOwnProfile = currentUser?.id === profileUser.id;
-
+  if (loading) {
     return (
-        <Container maxWidth="md" className="profile-container">
-            <Button
-                startIcon={<ArrowBackIcon />}
-                onClick={handleBack}
-                className="back-button"
-                variant="text"
-            >
-                Назад
-            </Button>
+      <Container maxWidth="md" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
 
-            <Paper elevation={3} className="profile-paper">
-                <Box className="profile-header">
-                    <Avatar 
-                        className="profile-avatar"
-                        sx={{ 
-                            width: 120, 
-                            height: 120,
-                            bgcolor: isOwnProfile ? 'primary.main' : 'secondary.main',
-                            fontSize: '3rem'
-                        }}
-                    >
-                        {profileUser.login?.charAt(0).toUpperCase() || 'U'}
-                    </Avatar>
-                    
-                    <Typography variant="h4" component="h1" className="profile-name">
-                        {profileUser.name || profileUser.login}
-                    </Typography>
-                    
-                    {isOwnProfile && (
-                        <Chip 
-                            label="Это вы" 
-                            color="primary" 
-                            icon={<PersonIcon />}
-                            className="profile-chip"
-                        />
-                    )}
+  if (error || !user) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error || 'Пользователь не найден'}
+        </Alert>
+        <Button startIcon={<ArrowLeft size={18} />} onClick={handleBack}>
+          Назад
+        </Button>
+      </Container>
+    );
+  }
+
+  const isOwnProfile = currentUser?.id === user.id;
+
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      {/* Кнопка назад */}
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+        <Button startIcon={<ArrowLeft size={18} />} onClick={handleBack}>
+          Назад
+        </Button>
+        <Box>
+          <Tooltip title="Поделиться">
+            <IconButton onClick={handleShare}>
+              <Share2 size={20} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      </Box>
+
+      {/* Основная информация */}
+      <Paper sx={{ p: 4, mb: 3 }}>
+        <Box display="flex" flexDirection="column" alignItems="center">
+          <Avatar
+            sx={{
+              width: 120,
+              height: 120,
+              bgcolor: isOwnProfile ? 'primary.main' : 'secondary.main',
+              mb: 2,
+              fontSize: '3rem',
+            }}
+          >
+            {user.login.charAt(0).toUpperCase()}
+          </Avatar>
+
+          <Typography variant="h4" gutterBottom>
+            {user.name || user.login}
+          </Typography>
+
+          <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+            @{user.login}
+          </Typography>
+
+          <Box display="flex" gap={1} mt={1}>
+            {isOwnProfile && (
+              <Chip
+                icon={<Star size={14} />}
+                label="Это вы"
+                color="primary"
+                size="small"
+              />
+            )}
+            {user.token && (
+              <Chip
+                icon={<Shield size={14} />}
+                label="JWT активен"
+                color="success"
+                size="small"
+              />
+            )}
+          </Box>
+
+          {isOwnProfile && (
+            <Button
+              variant="outlined"
+              startIcon={<Edit size={18} />}
+              onClick={handleEdit}
+              sx={{ mt: 2 }}
+            >
+              Редактировать профиль
+            </Button>
+          )}
+        </Box>
+      </Paper>
+
+      {/* Детальная информация */}
+      <Grid container spacing={3}>
+        <Grid item xs={12} md={6}>
+          <Card>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <UserIcon size={20} color="#3f51b5" />
+                <Typography variant="h6">Основная информация</Typography>
+              </Box>
+
+              <Box display="flex" flexDirection="column" gap={2}>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+                    ID:
+                  </Typography>
+                  <Typography variant="body1">{user.id}</Typography>
                 </Box>
 
-                <Divider className="profile-divider" />
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+                    Логин:
+                  </Typography>
+                  <Typography variant="body1">{user.login}</Typography>
+                </Box>
 
-                <Grid container spacing={3} className="profile-info">
-                    <Grid item xs={12} md={6}>
-                        <Card variant="outlined">
-                            <CardContent>
-                                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                                    <BadgeIcon color="primary" />
-                                    <Typography variant="h6">
-                                        Основная информация
-                                    </Typography>
-                                </Box>
-                                
-                                <Box className="info-row">
-                                    <Typography variant="body2" color="textSecondary">
-                                        ID:
-                                    </Typography>
-                                    <Typography variant="body1">
-                                        {profileUser.id}
-                                    </Typography>
-                                </Box>
-                                
-                                <Box className="info-row">
-                                    <Typography variant="body2" color="textSecondary">
-                                        Логин:
-                                    </Typography>
-                                    <Typography variant="body1">
-                                        {profileUser.login}
-                                    </Typography>
-                                </Box>
-                                
-                                <Box className="info-row">
-                                    <Typography variant="body2" color="textSecondary">
-                                        Имя:
-                                    </Typography>
-                                    <Typography variant="body1">
-                                        {profileUser.name || 'Не указано'}
-                                    </Typography>
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+                    Имя:
+                  </Typography>
+                  <Typography variant="body1">{user.name || 'Не указано'}</Typography>
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
 
-                    <Grid item xs={12} md={6}>
-                        <Card variant="outlined">
-                            <CardContent>
-                                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                                    <EmailIcon color="primary" />
-                                    <Typography variant="h6">
-                                        Дополнительно
-                                    </Typography>
-                                </Box>
-                                
-                                {profileUser.token && (
-                                    <Box className="info-row token-info">
-                                        <Typography variant="body2" color="textSecondary">
-                                            Токен:
-                                        </Typography>
-                                        <Typography variant="caption" className="token-value">
-                                            {profileUser.token.substring(0, 20)}...
-                                        </Typography>
-                                    </Box>
-                                )}
-                                
-                                <Box className="info-row">
-                                    <Typography variant="body2" color="textSecondary">
-                                        Статус:
-                                    </Typography>
-                                    <Chip 
-                                        size="small"
-                                        label={profileUser.token ? "Активен" : "Не активен"}
-                                        color={profileUser.token ? "success" : "default"}
-                                    />
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-                </Grid>
-            </Paper>
-        </Container>
+        <Grid item xs={12} md={6}>
+          <Card>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <Award size={20} color="#3f51b5" />
+                <Typography variant="h6">Статистика</Typography>
+              </Box>
+
+              <Box display="flex" flexDirection="column" gap={2}>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+                    Статус:
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={user.token ? "Активен" : "Не активен"}
+                    color={user.token ? "success" : "default"}
+                  />
+                </Box>
+
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+                    Токен:
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                    {user.token ? `${user.token.substring(0, 15)}...` : 'Нет'}
+                  </Typography>
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* JWT токен (только для своего профиля) */}
+        {isOwnProfile && currentUser?.token && (
+          <Grid item xs={12}>
+            <Card>
+              <CardContent>
+                <Box display="flex" alignItems="center" gap={1} mb={2}>
+                  <Shield size={20} color="#4caf50" />
+                  <Typography variant="h6">Ваш JWT токен</Typography>
+                </Box>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    bgcolor: '#f5f5f5',
+                    fontFamily: 'monospace',
+                    fontSize: '0.75rem',
+                    wordBreak: 'break-all',
+                  }}
+                >
+                  {currentUser.token}
+                </Paper>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                  Используется для авторизации запросов к API
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        )}
+      </Grid>
+    </Container>
+  );
+};
+```
+
+## 4. Создаем страницу редактирования профиля (src/pages/EditProfilePage.tsx)
+
+```typescript
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  Box,
+  Avatar,
+  TextField,
+  Button,
+  CircularProgress,
+  Alert,
+  Divider,
+  IconButton,
+} from '@mui/material';
+import { ArrowLeft, Save, User as UserIcon } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserById, updateUser } from '../api/users';
+import { User } from '../types';
+import { usePreventUnsavedChanges } from '../hooks/usePreventUnsavedChanges';
+
+export const EditProfilePage = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const [user, setUser] = useState<User | null>(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    login: '',
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isOwnProfile = currentUser?.id === Number(id);
+  const isDirty = 
+    formData.name !== (user?.name || '') || 
+    formData.login !== user?.login;
+
+  usePreventUnsavedChanges({
+    isDirty: isDirty && !saving,
+    message: 'У вас есть несохраненные изменения. Вы действительно хотите покинуть страницу?',
+  });
+
+  useEffect(() => {
+    // Проверяем, что пользователь редактирует свой профиль
+    if (!isOwnProfile) {
+      navigate('/users', { replace: true });
+      return;
+    }
+
+    const loadUser = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const data = await getUserById(parseInt(id));
+        setUser(data);
+        setFormData({
+          name: data.name || '',
+          login: data.login,
+        });
+      } catch (err) {
+        setError('Не удалось загрузить данные профиля');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadUser();
+  }, [id, isOwnProfile, navigate]);
+
+  const handleChange = (field: keyof typeof formData) => (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    setFormData(prev => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.login.trim()) {
+      alert('Логин не может быть пустым');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      await updateUser(Number(id), {
+        name: formData.name,
+        login: formData.login,
+      });
+
+      // Обновляем данные в контексте если нужно
+      if (currentUser) {
+        const updatedUser = { ...currentUser, name: formData.name, login: formData.login };
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      }
+
+      navigate(`/profile/${id}`);
+    } catch (err: any) {
+      const errors = err.response?.data?.errors;
+      if (errors) {
+        const messages = Object.values(errors).flat().join('. ');
+        setError(messages);
+      } else {
+        setError(err.response?.data?.message || 'Ошибка при обновлении профиля');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
     );
+  }
+
+  if (error && !user) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 4 }}>
+        <Alert severity="error">{error}</Alert>
+        <Button startIcon={<ArrowLeft size={18} />} onClick={() => navigate(-1)} sx={{ mt: 2 }}>
+          Назад
+        </Button>
+      </Container>
+    );
+  }
+
+  return (
+    <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Button startIcon={<ArrowLeft size={18} />} onClick={() => navigate(-1)} sx={{ mb: 2 }}>
+        Назад
+      </Button>
+
+      <Paper sx={{ p: 4 }}>
+        <Box display="flex" alignItems="center" gap={2} mb={3}>
+          <Avatar sx={{ bgcolor: 'primary.main', width: 56, height: 56 }}>
+            <UserIcon size={32} />
+          </Avatar>
+          <Box>
+            <Typography variant="h5">Редактирование профиля</Typography>
+            <Typography variant="body2" color="text.secondary">
+              ID: {user?.id}
+            </Typography>
+          </Box>
+        </Box>
+
+        <Divider sx={{ mb: 3 }} />
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <Box display="flex" flexDirection="column" gap={3}>
+            <TextField
+              fullWidth
+              label="Имя"
+              value={formData.name}
+              onChange={handleChange('name')}
+              disabled={saving}
+            />
+
+            <TextField
+              fullWidth
+              label="Логин"
+              value={formData.login}
+              onChange={handleChange('login')}
+              disabled={saving}
+              required
+            />
+
+            {isDirty && (
+              <Alert severity="info">
+                ✏️ У вас есть несохраненные изменения
+              </Alert>
+            )}
+
+            <Button
+              type="submit"
+              variant="contained"
+              startIcon={<Save size={18} />}
+              disabled={!isDirty || saving}
+              size="large"
+            >
+              {saving ? 'Сохранение...' : 'Сохранить изменения'}
+            </Button>
+          </Box>
+        </form>
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 5. Обновляем таблицу пользователей с ссылками на профили (src/components/UsersTable.tsx)
+
+```typescript
+import React from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Typography,
+  IconButton,
+  Tooltip,
+  Avatar,
+  Box,
+} from '@mui/material';
+import { Eye, Edit2, User as UserIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+
+type UsersTableProps = {
+  users: User[];
 };
 
-export default Profile;
+export const UsersTable = ({ users }: UsersTableProps) => {
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+
+  if (users.length === 0) {
+    return (
+      <Typography color="text.secondary" align="center" py={4}>
+        Нет пользователей
+      </Typography>
+    );
+  }
+
+  return (
+    <TableContainer component={Paper}>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Пользователь</TableCell>
+            <TableCell>ID</TableCell>
+            <TableCell>Логин</TableCell>
+            <TableCell align="center">Действия</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} hover>
+              <TableCell>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      bgcolor: currentUser?.id === user.id ? 'primary.main' : 'secondary.main',
+                    }}
+                  >
+                    {user.login.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <Typography>
+                    {user.name || user.login}
+                    {currentUser?.id === user.id && (
+                      <Typography component="span" color="primary" sx={{ ml: 1 }}>
+                        (это вы)
+                      </Typography>
+                    )}
+                  </Typography>
+                </Box>
+              </TableCell>
+              <TableCell>{user.id}</TableCell>
+              <TableCell>{user.login}</TableCell>
+              <TableCell align="center">
+                <Tooltip title="Просмотреть профиль">
+                  <IconButton
+                    size="small"
+                    onClick={() => navigate(`/profile/${user.id}`)}
+                    sx={{ mr: 1 }}
+                  >
+                    <Eye size={18} />
+                  </IconButton>
+                </Tooltip>
+                {currentUser?.id === user.id && (
+                  <Tooltip title="Редактировать">
+                    <IconButton
+                      size="small"
+                      onClick={() => navigate(`/profile/${user.id}/edit`)}
+                    >
+                      <Edit2 size={18} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+};
 ```
 
-## 3. Стили для компонента Profile
+## 6. Обновляем App.tsx с новыми маршрутами
 
-**src/pages/Profile.css:**
-```css
-.profile-container {
-    flex: 1;
-    padding: 2rem 1rem;
-    max-width: 900px;
-    margin: 0 auto;
-}
-
-.back-button {
-    margin-bottom: 1rem !important;
-}
-
-.profile-paper {
-    padding: 2rem;
-    border-radius: 16px !important;
-}
-
-.profile-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin-bottom: 1.5rem;
-}
-
-.profile-avatar {
-    margin-bottom: 1rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.profile-name {
-    margin-bottom: 0.5rem !important;
-    font-weight: 500 !important;
-}
-
-.profile-chip {
-    margin-top: 0.5rem;
-}
-
-.profile-divider {
-    margin: 1.5rem 0 !important;
-}
-
-.profile-info {
-    margin-top: 1rem;
-}
-
-.info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.info-row:last-child {
-    border-bottom: none;
-}
-
-.token-info {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.25rem;
-}
-
-.token-value {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    word-break: break-all;
-    background-color: #f5f5f5;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-family: monospace;
-}
-
-.profile-error {
-    margin-top: 2rem;
-}
-
-/* Адаптивность */
-@media (max-width: 600px) {
-    .profile-container {
-        padding: 1rem 0.5rem;
-    }
-    
-    .profile-paper {
-        padding: 1.5rem;
-    }
-    
-    .profile-avatar {
-        width: 80px !important;
-        height: 80px !important;
-        font-size: 2rem !important;
-    }
-    
-    .profile-name {
-        font-size: 1.5rem !important;
-    }
-}
-```
-
-## 4. Обновление сервиса UsersService для получения одного пользователя
-
-**src/services/users.service.ts:**
 ```typescript
-import User from '../models/user.entity';
-import { UserRepository } from '../interfaces/user.repository';
-import api from './axios.config';
-
-class UsersService implements UserRepository {
-    async getAll(): Promise<User[]> {
-        const response = await api.get<User[]>('/Users');
-        return response.data;
-    }
-
-    async get(id: number): Promise<User> {
-        console.log(`Запрос пользователя с ID: ${id}`);
-        const response = await api.get<User>(`/Users/${id}`);
-        console.log('Ответ от API:', response.data);
-        return response.data;
-    }
-
-    async create(user: User): Promise<User> {
-        const response = await api.post<User>('/Users', user);
-        return response.data;
-    }
-
-    async update(user: User): Promise<User> {
-        const response = await api.put<User>('/Users', user);
-        return response.data;
-    }
-
-    async del(id: number): Promise<boolean> {
-        const response = await api.delete<boolean>(`/Users/${id}`);
-        return response.data;
-    }
-}
-
-export const usersService = new UsersService();
-```
-
-## 5. Обновление маршрутизации в App.tsx
-
-**src/App.tsx:**
-```tsx
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { LoadingProvider } from './contexts/LoadingContext';
-import Header from './components/Header';
-import LoadingSpinner from './components/LoadingSpinner';
-import Home from './pages/Home';
-import Users from './pages/Users';
-import Profile from './pages/Profile';
-import Auth from './pages/Auth';
-import Sign from './pages/Sign';
-import NotFound from './pages/NotFound';
-import ErrorServer from './pages/ErrorServer';
-import { AuthGuard } from './guards/AuthGuard';
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
-import './App.css';
+import { GlobalLoader } from './components/GlobalLoader';
+import { AuthGuard } from './components/guards/AuthGuard';
+import { Header } from './components/Header';
+import { HomePage } from './pages/HomePage';
+import { UsersPage } from './pages/UsersPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { EditProfilePage } from './pages/EditProfilePage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { LoadingDemoPage } from './pages/LoadingDemoPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { ServerErrorPage } from './pages/ServerErrorPage';
+import { setLoadingCallback } from './api/client';
+import { useLoading } from './contexts/LoadingContext';
 
 const theme = createTheme({
-    palette: {
-        primary: {
-            main: '#3f51b5',
-        },
-        secondary: {
-            main: '#f50057',
-        },
-    },
-    typography: {
-        fontFamily: 'Roboto, "Helvetica Neue", sans-serif',
-    },
+  palette: {
+    primary: { main: '#3f51b5' },
+  },
 });
 
+const LoadingBridge = () => {
+  const { setLoading } = useLoading();
+  useEffect(() => {
+    setLoadingCallback(setLoading);
+  }, [setLoading]);
+  return null;
+};
+
 function App() {
-    return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Toaster
-                position="bottom-center"
-                toastOptions={{
-                    duration: 3000,
-                    style: {
-                        background: '#363636',
-                        color: '#fff',
-                    },
-                }}
-            />
-            <LoadingProvider>
-                <AuthProvider>
-                    <Router>
-                        <div className="app">
-                            <LoadingSpinner />
-                            <Header />
-                            <main className="main-content">
-                                <Routes>
-                                    {/* Публичные маршруты */}
-                                    <Route path="/" element={<Home />} />
-                                    <Route path="/home" element={<Navigate to="/" replace />} />
-                                    <Route path="/auth" element={<Auth />} />
-                                    <Route path="/sign" element={<Sign />} />
-                                    
-                                    {/* Защищенные маршруты */}
-                                    <Route path="/users" element={
-                                        <AuthGuard>
-                                            <Users />
-                                        </AuthGuard>
-                                    } />
-                                    
-                                    {/* Маршрут профиля пользователя с параметром id */}
-                                    <Route path="/users/:id" element={
-                                        <AuthGuard>
-                                            <Profile />
-                                        </AuthGuard>
-                                    } />
-                                    
-                                    {/* Маршруты ошибок */}
-                                    <Route path="/not-found" element={<NotFound />} />
-                                    <Route path="/error-server" element={<ErrorServer />} />
-                                    <Route path="*" element={<Navigate to="/not-found" replace />} />
-                                </Routes>
-                            </main>
-                        </div>
-                    </Router>
-                </AuthProvider>
-            </LoadingProvider>
-        </ThemeProvider>
-    );
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <LoadingProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <LoadingBridge />
+            <GlobalLoader message="Загрузка..." />
+            <Header />
+            <Routes>
+              {/* Публичные маршруты */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/loading-demo" element={<LoadingDemoPage />} />
+              
+              {/* Защищенные маршруты */}
+              <Route path="/users" element={
+                <AuthGuard>
+                  <UsersPage />
+                </AuthGuard>
+              } />
+              
+              <Route path="/profile/:id" element={
+                <AuthGuard>
+                  <ProfilePage />
+                </AuthGuard>
+              } />
+              
+              <Route path="/profile/:id/edit" element={
+                <AuthGuard>
+                  <EditProfilePage />
+                </AuthGuard>
+              } />
+              
+              {/* Маршруты ошибок */}
+              <Route path="/404" element={<NotFoundPage />} />
+              <Route path="/500" element={<ServerErrorPage />} />
+              <Route path="*" element={<Navigate to="/404" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </LoadingProvider>
+    </ThemeProvider>
+  );
 }
 
 export default App;
 ```
 
-## 6. Обновление AuthGuard для редиректа с сохранением returnUrl
+## 7. Обновляем HomePage с приветствием пользователя
 
-**src/guards/AuthGuard.tsx:**
-```tsx
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+```typescript
+// В HomePage.tsx добавить:
 import { useAuth } from '../contexts/AuthContext';
-import toast from 'react-hot-toast';
 
-interface AuthGuardProps {
-    children: React.ReactNode;
-}
+// Внутри компонента:
+const { user } = useAuth();
 
-export const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
-    const { currentUser } = useAuth();
-    const location = useLocation();
-
-    if (!currentUser) {
-        toast.error('Пользователь не авторизован', { duration: 3000 });
-        
-        // Сохраняем текущий URL для редиректа после авторизации
-        return <Navigate to="/auth" state={{ from: location.pathname }} replace />;
-    }
-
-    return <>{children}</>;
-};
-```
-
-## 7. Обновление компонента Auth для обработки returnUrl
-
-**src/pages/Auth.tsx:**
-```tsx
-import React, { useState, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import {
-    Container,
-    Paper,
-    Typography,
-    TextField,
-    Button,
-    IconButton,
-    InputAdornment,
-    Alert
-} from '@mui/material';
-import { Visibility, VisibilityOff, Login as LoginIcon } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import './Auth.css';
-
-interface AuthFormData {
-    login: string;
-    password: string;
-}
-
-const Auth: React.FC = () => {
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [loginError, setLoginError] = useState<string | null>(null);
-    const { login, currentUser } = useAuth();
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    // Получаем URL для редиректа после авторизации
-    const from = (location.state as any)?.from || '/';
-
-    useEffect(() => {
-        if (currentUser) {
-            navigate(from, { replace: true });
-        }
-    }, [currentUser, navigate, from]);
-
-    const {
-        control,
-        handleSubmit,
-        formState: { errors, isValid }
-    } = useForm<AuthFormData>({
-        mode: 'onChange',
-        defaultValues: {
-            login: '',
-            password: ''
-        }
-    });
-
-    const validateLogin = (value: string) => {
-        if (!value) return 'Логин обязателен';
-        return undefined;
-    };
-
-    const validatePassword = (value: string) => {
-        if (!value) return 'Пароль обязателен';
-        if (value.length < 3) return 'Пароль должен содержать минимум 3 символа';
-        return undefined;
-    };
-
-    const onSubmit = async (data: AuthFormData) => {
-        try {
-            setLoading(true);
-            setLoginError(null);
-            await login(data.login, data.password);
-            // Редирект произойдет в useEffect
-        } catch (error: any) {
-            setLoginError(error.response?.data?.message || 'Неверный логин или пароль');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <Container maxWidth="sm" className="auth-container">
-            <Paper elevation={3} className="auth-paper">
-                <Typography 
-                    variant="h4" 
-                    component="h1" 
-                    gutterBottom 
-                    align="center"
-                    style={{ color: '#3F51B5', fontWeight: 500 }}
-                >
-                    Авторизация
-                </Typography>
-                
-                <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
-                    {loginError && (
-                        <Alert severity="error" onClose={() => setLoginError(null)}>
-                            {loginError}
-                        </Alert>
-                    )}
-                    
-                    <Controller
-                        name="login"
-                        control={control}
-                        rules={{ validate: validateLogin }}
-                        render={({ field }) => (
-                            <TextField
-                                {...field}
-                                fullWidth
-                                label="Login"
-                                variant="outlined"
-                                error={!!errors.login}
-                                helperText={errors.login?.message}
-                                disabled={loading}
-                                autoComplete="off"
-                                required
-                            />
-                        )}
-                    />
-                    
-                    <Controller
-                        name="password"
-                        control={control}
-                        rules={{ validate: validatePassword }}
-                        render={({ field }) => (
-                            <TextField
-                                {...field}
-                                fullWidth
-                                label="Password"
-                                type={showPassword ? 'text' : 'password'}
-                                variant="outlined"
-                                error={!!errors.password}
-                                helperText={errors.password?.message}
-                                disabled={loading}
-                                autoComplete="off"
-                                required
-                                InputProps={{
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                edge="end"
-                                            >
-                                                {showPassword ? <VisibilityOff /> : <Visibility />}
-                                            </IconButton>
-                                        </InputAdornment>
-                                    )
-                                }}
-                            />
-                        )}
-                    />
-                    
-                    <Button
-                        fullWidth
-                        type="submit"
-                        variant="contained"
-                        color="primary"
-                        size="large"
-                        disabled={!isValid || loading}
-                        startIcon={<LoginIcon />}
-                        className="submit-button"
-                    >
-                        {loading ? 'Вход...' : 'Войти'}
-                    </Button>
-
-                    <Button
-                        fullWidth
-                        variant="text"
-                        onClick={() => navigate('/sign')}
-                        disabled={loading}
-                    >
-                        Нет аккаунта? Зарегистрироваться
-                    </Button>
-                </form>
-            </Paper>
-        </Container>
-    );
-};
-
-export default Auth;
+// В JSX заменить приветствие:
+{user ? (
+  <>
+    <Typography variant="h2" gutterBottom>
+      Добро пожаловать, {user.login}!
+    </Typography>
+    <Typography variant="h5" color="text.secondary" paragraph>
+      ID: {user.id} • {user.name || 'Без имени'}
+    </Typography>
+  </>
+) : (
+  <Typography variant="h2" gutterBottom>
+    Добро пожаловать!
+  </Typography>
+)}
 ```
 
 ## Тестирование функциональности
 
 1. **Меню профиля**:
-   - Авторизуйтесь в системе
-   - Нажмите на аватар в правом верхнем углу
-   - Должно открыться меню с пунктами "Профиль" и "Выход"
+   - Авторизуйтесь → нажмите на аватар в хедере
+   - Должны увидеть меню с пунктами "Профиль", "Редактировать", "Выйти"
 
 2. **Просмотр профиля**:
-   - Нажмите "Профиль" в меню
-   - Должна открыться страница с информацией о пользователе
-   - В URL должен быть id пользователя (например, `/users/1`)
+   - Нажмите "Профиль" в меню → откроется страница профиля
+   - Проверьте отображение информации и JWT токена (для своего профиля)
 
-3. **Защита маршрута**:
-   - Выйдите из системы
-   - Попробуйте перейти напрямую по URL `/users/1`
-   - Должен сработать AuthGuard и перенаправить на страницу авторизации
-   - После успешной авторизации должен произойти редирект обратно на профиль
+3. **Редактирование профиля**:
+   - Нажмите "Редактировать" в меню или на странице профиля
+   - Измените данные → появится предупреждение о несохраненных изменениях
+   - Сохраните → вернетесь на страницу профиля
 
-## Сравнение Angular vs React подходов для профиля
+4. **Навигация по пользователям**:
+   - На странице пользователей нажмите на иконку глаза у любого пользователя
+   - Откроется его профиль (с ограниченной информацией)
 
-| Angular | React |
-|---------|-------|
-| `ActivatedRoute` для получения параметров | `useParams()` хук |
-| `router.navigate()` | `useNavigate()` хук |
-| `authService.currentUser()` сигнал | `useAuth()` контекст |
-| `mat-menu` с `matMenuTriggerFor` | Material UI `Menu` компонент |
-| `{{ authService.currentUser()?.login }}` | `{currentUser?.login}` |
-| `canActivate: [authGuard]` | `AuthGuard` компонент-обертка |
+## Что получилось:
 
-## Команды Git
-
-```bash
-# Проверка статуса
-git status
-
-# Создание ветки sprint11
-git switch -c sprint11
-
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint11: Профиль пользователя"
-
-# Переключение на master
-git switch master
-
-# Ребейз sprint11 в master
-git rebase sprint11
-```
-
-Эта реализация полностью повторяет функциональность Angular профиля пользователя с:
-- Выпадающим меню профиля в хедере
-- Защищенным маршрутом профиля с параметром id
-- Загрузкой данных пользователя по ID из API
-- Редиректом после авторизации на запрошенную страницу
+✅ **Меню профиля** - аватар с выпадающим меню
+✅ **Страница профиля** - просмотр информации о пользователе
+✅ **Редактирование профиля** - только для своего профиля
+✅ **Защита маршрутов** - недоступны без авторизации
+✅ **Защита от потери данных** - предупреждение при несохраненных изменениях
+✅ **Навигация** - удобные ссылки между страницами

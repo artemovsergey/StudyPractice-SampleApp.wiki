@@ -1,619 +1,374 @@
-## Создание проекта React
+## 1. Создание проекта
 
 ```bash
-# Создание нового React проекта с TypeScript
-npx create-react-app sample-app-react --template typescript
-
-# Переход в директорию проекта
-cd sample-app-react
-
-# Установка необходимых зависимостей
-npm install axios react-hot-toast @mui/material @emotion/react @emotion/styled
-npm install @fontsource/roboto
+npm create vite@latest sprint1-react -- --template react-ts
+cd sprint1-react
+npm install
+npm install axios @tanstack/react-query @mui/material @emotion/react @emotion/styled lucide-react react-router-dom
 ```
 
-## Структура проекта
+## 2. Структура (очень простая)
 
-Создадим следующую структуру папок:
 ```
 src/
-  ├── environments/
-  ├── models/
-  ├── interfaces/
-  ├── services/
-  ├── components/
-  ├── pages/
-  ├── interceptors/
-  └── App.tsx
+├── api/          # запросы к API
+├── components/   # компоненты
+├── pages/        # страницы
+├── App.tsx       # главный компонент
+└── main.tsx
 ```
 
-## 1. Настройка окружения
+## 3. Типы (src/types.ts)
 
-**src/environments/environment.ts:**
 ```typescript
-export const environment = {
-    production: true,
-    api: "https://localhost:7293/api/v1"
+export type User = {
+  id: number;
+  name: string;
+  login?: string;
 };
 ```
 
-**src/environments/environment.development.ts:**
-```typescript
-export const environment = {
-    production: false,
-    api: "http://localhost:5071/api/v1"
-};
-```
+## 4. API (src/api/users.ts)
 
-## 2. Создание модели данных
-
-**src/models/user.entity.ts:**
-```typescript
-export default interface User {
-    id: number;
-    name: string;
-    login?: string;
-    email?: string;
-}
-```
-
-## 3. Создание интерфейсов (аналог BaseRepository)
-
-**src/interfaces/base.repository.ts:**
-```typescript
-export interface BaseRepository<T> {
-    get(id: number): Promise<T>;
-    create(object: T): Promise<T>;
-    del(id: number): Promise<boolean>;
-    update(t: T): Promise<T>;
-    getAll(): Promise<T[]>;
-}
-```
-
-**src/interfaces/user.repository.ts:**
-```typescript
-import User from '../models/user.entity';
-import { BaseRepository } from './base.repository';
-
-export interface UserRepository extends BaseRepository<User> {
-    // Дополнительные методы для пользователей при необходимости
-}
-```
-
-## 4. Создание сервиса с Axios
-
-**src/services/axios.config.ts:**
 ```typescript
 import axios from 'axios';
-import { environment } from '../environments/environment.development';
 
-const api = axios.create({
-    baseURL: environment.api,
-    headers: {
-        'Content-Type': 'application/json'
-    }
-});
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5071/api/v1';
 
-export default api;
+export const getUsers = async () => {
+  const response = await axios.get(`${API_URL}/Users`);
+  return response.data;
+};
 ```
 
-**src/services/users.service.ts:**
+## 5. Хук для пользователей (src/hooks/useUsers.ts)
+
 ```typescript
-import User from '../models/user.entity';
-import { UserRepository } from '../interfaces/user.repository';
-import api from './axios.config';
+import { useState, useEffect } from 'react';
+import { getUsers } from '../api/users';
+import { User } from '../types';
 
-class UsersService implements UserRepository {
-    async getAll(): Promise<User[]> {
-        const response = await api.get<User[]>('/Users');
-        return response.data;
+export const useUsers = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadUsers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await getUsers();
+      setUsers(data);
+    } catch (err) {
+      setError('Не удалось загрузить пользователей');
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
+  };
 
-    async get(id: number): Promise<User> {
-        const response = await api.get<User>(`/Users/${id}`);
-        return response.data;
-    }
+  useEffect(() => {
+    loadUsers();
+  }, []);
 
-    async create(user: User): Promise<User> {
-        const response = await api.post<User>('/Users', user);
-        return response.data;
-    }
-
-    async update(user: User): Promise<User> {
-        const response = await api.put<User>('/Users', user);
-        return response.data;
-    }
-
-    async del(id: number): Promise<boolean> {
-        const response = await api.delete<boolean>(`/Users/${id}`);
-        return response.data;
-    }
-}
-
-// Создаем и экспортируем единственный экземпляр сервиса
-export const usersService = new UsersService();
+  return {
+    users,
+    loading,
+    error,
+    refetch: loadUsers,
+    totalCount: users.length,
+  };
+};
 ```
 
-## 5. Интерцептор ошибок для React
+## 6. Компонент Header (src/components/Header.tsx)
 
-**src/interceptors/error.interceptor.ts:**
 ```typescript
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import toast from 'react-hot-toast';
+import React from 'react';
+import { AppBar, Toolbar, Typography, Button } from '@mui/material';
+import { Home, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
-// Request interceptor
-export const requestInterceptor = (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
+export const Header = () => {
+  const navigate = useNavigate();
+
+  return (
+    <AppBar position="static">
+      <Toolbar>
+        <Typography variant="h6" sx={{ flexGrow: 1 }}>
+          SampleApp
+        </Typography>
+        <Button color="inherit" onClick={() => navigate('/')} startIcon={<Home size={20} />}>
+          Главная
+        </Button>
+        <Button color="inherit" onClick={() => navigate('/users')} startIcon={<Users size={20} />}>
+          Пользователи
+        </Button>
+      </Toolbar>
+    </AppBar>
+  );
 };
+```
 
-// Response interceptor (аналог errorInterceptor из Angular)
-export const responseInterceptor = (error: AxiosError) => {
-    if (error.response) {
-        console.log('Error:', error.response.data);
-        
-        switch (error.response.status) {
-            case 400:
-                const errorData = error.response.data as any;
-                if (errorData.errors) {
-                    const modalStateErrors: string[] = [];
-                    Object.keys(errorData.errors).forEach(key => {
-                        if (errorData.errors[key]) {
-                            modalStateErrors.push(...errorData.errors[key]);
-                        }
-                    });
-                    toast.error(modalStateErrors.join(', '), { duration: 3000 });
-                    return Promise.reject(modalStateErrors);
-                } else {
-                    toast.error(`${error.response.statusText}: ${errorData.message}`, { duration: 3000 });
-                }
-                break;
+## 7. Компонент загрузки (src/components/LoadingSpinner.tsx)
 
-            case 401:
-                toast.error('Не авторизован', { duration: 3000 });
-                localStorage.removeItem('token');
-                window.location.href = '/login';
-                break;
+```typescript
+import React from 'react';
+import { Box, CircularProgress, Typography } from '@mui/material';
 
-            case 404:
-                toast.error('Ресурс не найден', { duration: 3000 });
-                window.location.href = '/not-found';
-                break;
-
-            case 500:
-                toast.error('Ошибка сервера', { duration: 3000 });
-                window.location.href = '/error-server';
-                break;
-
-            default:
-                toast.error('Произошла непредвиденная ошибка', { duration: 3000 });
-                console.log(error);
-                break;
-        }
-    }
-    return Promise.reject(error);
-};
-
-// Применяем интерцепторы к axios
-api.interceptors.request.use(requestInterceptor);
-api.interceptors.response.use(
-    response => response,
-    responseInterceptor
+export const LoadingSpinner = () => (
+  <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" minHeight="200px" gap={2}>
+    <CircularProgress />
+    <Typography color="text.secondary">Загрузка...</Typography>
+  </Box>
 );
 ```
 
-## 6. Создание компонента Home с Material UI
+## 8. Компонент ошибки (src/components/ErrorMessage.tsx)
 
-**src/pages/Home.tsx:**
-```tsx
-import React, { useEffect, useState } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    CircularProgress,
-    Box
-} from '@mui/material';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
-import toast from 'react-hot-toast';
-import '../styles/Home.css';
+```typescript
+import React from 'react';
+import { Alert, AlertTitle, Button } from '@mui/material';
+import { RefreshCw } from 'lucide-react';
 
-const Home: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        loadUsers();
-    }, []);
-
-    const loadUsers = async () => {
-        try {
-            setLoading(true);
-            const data = await usersService.getAll();
-            setUsers(data);
-            setError(null);
-        } catch (err) {
-            setError('Не удалось загрузить пользователей');
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const displayedColumns = ['id', 'name', 'login'];
-
-    if (loading) {
-        return (
-            <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
-                <CircularProgress />
-            </Box>
-        );
-    }
-
-    return (
-        <div className="home-container">
-            {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    {error}
-                </Alert>
-            )}
-            
-            {users.length === 0 ? (
-                <Alert severity="warning">
-                    Сервер API не активен или нет пользователей
-                </Alert>
-            ) : (
-                <>
-                    <Typography variant="h4" component="h1" gutterBottom>
-                        Пользователи: {users.length}
-                    </Typography>
-
-                    <TableContainer component={Paper} elevation={3}>
-                        <Table sx={{ minWidth: 650 }} aria-label="simple table">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>ID</TableCell>
-                                    <TableCell>Имя</TableCell>
-                                    <TableCell>Логин</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {users.map((user) => (
-                                    <TableRow
-                                        key={user.id}
-                                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                                    >
-                                        <TableCell component="th" scope="row">
-                                            {user.id}
-                                        </TableCell>
-                                        <TableCell>{user.name}</TableCell>
-                                        <TableCell>{user.login || '-'}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                </>
-            )}
-        </div>
-    );
+type Props = {
+  message: string;
+  onRetry?: () => void;
 };
 
-export default Home;
+export const ErrorMessage = ({ message, onRetry }: Props) => (
+  <Alert
+    severity="error"
+    action={
+      onRetry && (
+        <Button color="inherit" size="small" onClick={onRetry} startIcon={<RefreshCw size={18} />}>
+          Повторить
+        </Button>
+      )
+    }
+  >
+    <AlertTitle>Ошибка</AlertTitle>
+    {message}
+  </Alert>
+);
 ```
 
-**src/styles/Home.css:**
-```css
-.home-container {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 1rem;
-    margin: 1rem;
-    padding: 1rem;
-}
-```
+## 9. Таблица пользователей (src/components/UsersTable.tsx)
 
-## 7. Создание компонента App с Material UI темой
-
-**src/App.tsx:**
-```tsx
+```typescript
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
-import { Toaster } from 'react-hot-toast';
-import Home from './pages/Home';
-import NotFound from './pages/NotFound';
-import ErrorServer from './pages/ErrorServer';
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Typography } from '@mui/material';
+import { User } from '../types';
 
-// Создаем тему Azure/Blue как в Angular Material
+type Props = {
+  users: User[];
+};
+
+export const UsersTable = ({ users }: Props) => {
+  if (users.length === 0) {
+    return (
+      <Typography color="text.secondary" align="center" py={4}>
+        Нет пользователей
+      </Typography>
+    );
+  }
+
+  return (
+    <TableContainer component={Paper}>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>ID</TableCell>
+            <TableCell>Имя</TableCell>
+            <TableCell>Логин</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} hover>
+              <TableCell>{user.id}</TableCell>
+              <TableCell>{user.name}</TableCell>
+              <TableCell>{user.login || '-'}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+};
+```
+
+## 10. Страница пользователей (src/pages/UsersPage.tsx)
+
+```typescript
+import React from 'react';
+import { Container, Typography, Button, Box, Paper } from '@mui/material';
+import { RefreshCw, Users as UsersIcon } from 'lucide-react';
+import { useUsers } from '../hooks/useUsers';
+import { UsersTable } from '../components/UsersTable';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { ErrorMessage } from '../components/ErrorMessage';
+
+export const UsersPage = () => {
+  const { users, loading, error, refetch, totalCount } = useUsers();
+
+  if (loading) {
+    return (
+      <Container sx={{ py: 4 }}>
+        <LoadingSpinner />
+      </Container>
+    );
+  }
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Paper sx={{ p: 3 }}>
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+          <Box display="flex" alignItems="center" gap={1}>
+            <UsersIcon size={28} color="#3f51b5" />
+            <Typography variant="h4">Пользователи {totalCount > 0 && `(${totalCount})`}</Typography>
+          </Box>
+          <Button variant="contained" startIcon={<RefreshCw size={18} />} onClick={refetch}>
+            Обновить
+          </Button>
+        </Box>
+
+        {error && <ErrorMessage message={error} onRetry={refetch} />}
+
+        <UsersTable users={users} />
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 11. Главная страница (src/pages/HomePage.tsx)
+
+```typescript
+import React from 'react';
+import { Container, Typography, Box, Paper, Avatar } from '@mui/material';
+import { Home, Users, Sparkles } from 'lucide-react';
+
+export const HomePage = () => (
+  <Container maxWidth="md" sx={{ py: 4 }}>
+    <Paper sx={{ p: 4, textAlign: 'center' }}>
+      <Box display="flex" justifyContent="center" gap={2} mb={3}>
+        <Avatar sx={{ bgcolor: 'primary.main', width: 60, height: 60 }}>
+          <Home size={30} />
+        </Avatar>
+        <Avatar sx={{ bgcolor: 'secondary.main', width: 60, height: 60 }}>
+          <Users size={30} />
+        </Avatar>
+        <Avatar sx={{ bgcolor: 'success.main', width: 60, height: 60 }}>
+          <Sparkles size={30} />
+        </Avatar>
+      </Box>
+
+      <Typography variant="h2" gutterBottom>
+        Добро пожаловать!
+      </Typography>
+      <Typography variant="h5" color="text.secondary" paragraph>
+        SampleApp на React
+      </Typography>
+      <Typography variant="body1">Демонстрационное приложение для работы с пользователями</Typography>
+    </Paper>
+  </Container>
+);
+```
+
+## 12. Главный компонент App (src/App.tsx)
+
+```typescript
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { Header } from './components/Header';
+import { HomePage } from './pages/HomePage';
+import { UsersPage } from './pages/UsersPage';
+
 const theme = createTheme({
-    palette: {
-        primary: {
-            main: '#0078d4', // Azure blue
-        },
-        secondary: {
-            main: '#106ebe',
-        },
-    },
-    typography: {
-        fontFamily: 'Roboto, "Helvetica Neue", sans-serif',
-    },
+  palette: {
+    primary: { main: '#3f51b5' },
+  },
 });
 
 function App() {
-    return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Toaster
-                position="bottom-center"
-                toastOptions={{
-                    duration: 3000,
-                    style: {
-                        background: '#363636',
-                        color: '#fff',
-                    },
-                }}
-            />
-            <Router>
-                <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/home" element={<Home />} />
-                    <Route path="/not-found" element={<NotFound />} />
-                    <Route path="/error-server" element={<ErrorServer />} />
-                </Routes>
-            </Router>
-        </ThemeProvider>
-    );
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <BrowserRouter>
+        <Header />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/users" element={<UsersPage />} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
+  );
 }
 
 export default App;
 ```
 
-## 8. Создание страниц ошибок
+## 13. Точка входа (src/main.tsx)
 
-**src/pages/NotFound.tsx:**
-```tsx
-import React from 'react';
-import { Container, Typography, Paper, Button } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-
-const NotFound: React.FC = () => {
-    const navigate = useNavigate();
-
-    return (
-        <Container maxWidth="md" sx={{ mt: 4 }}>
-            <Paper elevation={3} sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="h1" component="h1" gutterBottom>
-                    404
-                </Typography>
-                <Typography variant="h4" component="h2" gutterBottom>
-                    Страница не найдена
-                </Typography>
-                <Typography variant="body1" paragraph>
-                    Запрашиваемая страница не существует
-                </Typography>
-                <Button 
-                    variant="contained" 
-                    color="primary" 
-                    onClick={() => navigate('/')}
-                >
-                    Вернуться на главную
-                </Button>
-            </Paper>
-        </Container>
-    );
-};
-
-export default NotFound;
-```
-
-**src/pages/ErrorServer.tsx:**
-```tsx
-import React from 'react';
-import { Container, Typography, Paper, Button } from '@mui/material';
-import { useLocation, useNavigate } from 'react-router-dom';
-
-const ErrorServer: React.FC = () => {
-    const location = useLocation();
-    const navigate = useNavigate();
-    const error = location.state?.error;
-
-    return (
-        <Container maxWidth="md" sx={{ mt: 4 }}>
-            <Paper elevation={3} sx={{ p: 4 }}>
-                <Typography variant="h1" component="h1" gutterBottom>
-                    500
-                </Typography>
-                <Typography variant="h4" component="h2" gutterBottom>
-                    Ошибка сервера
-                </Typography>
-                <Typography variant="body1" paragraph>
-                    Произошла внутренняя ошибка сервера
-                </Typography>
-                {error && (
-                    <Paper 
-                        elevation={1} 
-                        sx={{ 
-                            p: 2, 
-                            backgroundColor: '#f5f5f5',
-                            overflow: 'auto',
-                            maxHeight: '200px'
-                        }}
-                    >
-                        <pre>{JSON.stringify(error, null, 2)}</pre>
-                    </Paper>
-                )}
-                <Button 
-                    variant="contained" 
-                    color="primary" 
-                    onClick={() => navigate('/')}
-                    sx={{ mt: 2 }}
-                >
-                    Вернуться на главную
-                </Button>
-            </Paper>
-        </Container>
-    );
-};
-
-export default ErrorServer;
-```
-
-## 9. Главный файл index.tsx
-
-**src/index.tsx:**
-```tsx
+```typescript
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import './index.css';
 import App from './App';
+import '@fontsource/roboto/300.css';
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
 
-const root = ReactDOM.createRoot(
-    document.getElementById('root') as HTMLElement
-);
-
-root.render(
-    <React.StrictMode>
-        <App />
-    </React.StrictMode>
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
 );
 ```
 
-**src/index.css:**
-```css
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+## 14. Переменные окружения
 
-html, body {
-    height: 100%;
-}
-
-body {
-    font-family: 'Roboto', 'Helvetica Neue', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    background-color: #f5f5f5;
-}
-
-#root {
-    height: 100%;
-}
+**.env:**
+```env
+VITE_API_URL=http://localhost:5071/api/v1
 ```
 
-## 10. Настройка CORS в package.json (для разработки)
+## 15. package.json (скрипты)
 
-**package.json** (добавить в секцию scripts):
 ```json
 {
   "scripts": {
-    "start": "set HTTPS=true&&set SSL_CRT_FILE=../crt/localhost.crt&&set SSL_KEY_FILE=../crt/localhost.key&&react-scripts start",
-    "start:prod": "set HTTPS=true&&set SSL_CRT_FILE=../crt/localhost.crt&&set SSL_KEY_FILE=../crt/localhost.key&&set REACT_APP_ENV=production&&react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
   }
 }
 ```
 
-## 11. Файл .env для окружений
-
-**.env.development:**
-```
-REACT_APP_API_URL=http://localhost:5071/api/v1
-HTTPS=true
-SSL_CRT_FILE=../crt/localhost.crt
-SSL_KEY_FILE=../crt/localhost.key
-```
-
-**.env.production:**
-```
-REACT_APP_API_URL=https://localhost:7293/api/v1
-HTTPS=true
-SSL_CRT_FILE=../crt/localhost.crt
-SSL_KEY_FILE=../crt/localhost.key
-```
-
-## 12. Обновленный сервис с использованием переменных окружения
-
-**src/services/axios.config.ts:**
-```typescript
-import axios from 'axios';
-
-const api = axios.create({
-    baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5071/api/v1',
-    headers: {
-        'Content-Type': 'application/json'
-    }
-});
-
-export default api;
-```
-
-## Запуск приложения
+## Запуск
 
 ```bash
-# Разработка (http)
-npm start
-
-# Продакшн режим (https)
-npm run start:prod
-
-# Сборка
-npm run build
+npm run dev
 ```
 
-## Git команды
+## Что получилось:
 
-```bash
-# Проверка текущей ветки
-git branch
+✅ **Все просто** - никакой сложной архитектуры
+✅ **Понятные названия** - сразу ясно, что делает каждый файл
+✅ **Минимум кода** - только то, что нужно для спринта
+✅ **Работает из коробки** - запустил и сразу видно пользователей
 
-# Создание новой ветки sprint2
-git checkout -b sprint2
+## Сравнение с Angular:
 
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint2"
-
-# Переключение на master
-git checkout master
-
-# Ребейз sprint2 в master
-git rebase sprint2
-```
-
-## Основные отличия от Angular подхода:
-
-| Angular | React |
-|---------|-------|
-| `ng g c home` | Создание компонента вручную |
-| `@Injectable()` с dependency injection | Простой экспорт класса/функции |
-| `HttpClient` с RxJS Observable | `axios` с Promise |
-| `MatTableModule` | `@mui/material` Table |
-| `environment.ts` через Angular CLI | `.env` файлы с React |
-| `signals()` для реактивности | `useState()` hook |
-| `@if` в шаблоне | Тернарные операторы в JSX |
-
-Этот код полностью воспроизводит функциональность Angular приложения на React с использованием современных практик и библиотек.
+| Angular | React (эта версия) |
+|---------|-------------------|
+| `ng g c home` | Создали файл `HomePage.tsx` вручную |
+| `@Injectable()` сервисы | Простой хук `useUsers` |
+| `HttpClient` с Observable | `axios` + async/await |
+| `RouterModule` | `react-router-dom` |
+| `*ngFor` | `map` в JSX |
+| `*ngIf` | Тернарные операторы |
+| Модули | Простые импорты/экспорты |

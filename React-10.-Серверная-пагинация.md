@@ -1,753 +1,849 @@
-В React для реализации серверной пагинации мы будем использовать:
-- **Axios** для запросов с параметрами
-- **Состояние** для хранения параметров пагинации
-- **Material UI TablePagination** для управления страницами
+# Sprint 10 на React (Серверная пагинация)
 
-## 1. Обновление сервиса Users для поддержки серверной пагинации
+Реализуем серверную пагинацию для эффективной работы с большими объемами данных.
 
-**src/services/users.service.ts:**
+## 1. Обновляем типы (src/types.ts)
+
 ```typescript
-import User from '../models/user.entity';
-import api from './axios.config';
+export type User = {
+  id: number;
+  name: string;
+  login: string;
+  token?: string;
+};
 
-// Интерфейс для ответа с пагинацией
-export interface PaginatedResult<T> {
-    data: T[];
-    count: number;
-    pageNumber: number;
-    pageSize: number;
-    totalPages: number;
-}
+export type PaginatedResponse<T> = {
+  data: T[];
+  count: number;
+  pageNumber: number;
+  pageSize: number;
+  totalPages: number;
+};
 
-class UsersService {
-    async getAll(): Promise<User[]> {
-        const response = await api.get<User[]>('/Users');
-        return response.data;
-    }
-
-    async getAllWithPagination(pageSize: number, pageNumber: number): Promise<PaginatedResult<User>> {
-        const params = new URLSearchParams();
-        params.append('PageSize', pageSize.toString());
-        params.append('PageNumber', pageNumber.toString());
-
-        const response = await api.get<PaginatedResult<User>>(`/Users/option?${params.toString()}`);
-        return response.data;
-    }
-
-    async get(id: number): Promise<User> {
-        const response = await api.get<User>(`/Users/${id}`);
-        return response.data;
-    }
-
-    async create(user: Partial<User>): Promise<User> {
-        const response = await api.post<User>('/Users', user);
-        return response.data;
-    }
-
-    async update(user: User): Promise<User> {
-        const response = await api.put<User>('/Users', user);
-        return response.data;
-    }
-
-    async del(id: number): Promise<boolean> {
-        const response = await api.delete<boolean>(`/Users/${id}`);
-        return response.data;
-    }
-}
-
-export const usersService = new UsersService();
+export type PaginationParams = {
+  pageNumber: number;
+  pageSize: number;
+};
 ```
 
-## 2. Обновление компонента Users с серверной пагинацией
+## 2. Обновляем API для пользователей с серверной пагинацией (src/api/users.ts)
 
-**src/pages/Users.tsx:**
-```tsx
-import React, { useEffect, useState, useCallback } from 'react';
+```typescript
+import { apiClient } from './client';
+import { User, PaginatedResponse, PaginationParams } from '../types';
+
+export const getUsers = async (): Promise<User[]> => {
+  const response = await apiClient.get<User[]>('/Users');
+  return response.data;
+};
+
+export const getUsersPaginated = async (
+  params: PaginationParams
+): Promise<PaginatedResponse<User>> => {
+  const { data } = await apiClient.get<PaginatedResponse<User>>('/Users/option', {
+    params: {
+      PageSize: params.pageSize,
+      PageNumber: params.pageNumber,
+    },
+  });
+  return data;
+};
+
+export const getUserById = async (id: number): Promise<User> => {
+  const response = await apiClient.get<User>(`/Users/${id}`);
+  return response.data;
+};
+
+export const createUser = async (user: Partial<User>) => {
+  const response = await apiClient.post('/Users', user);
+  return response.data;
+};
+
+export const updateUser = async (id: number, user: Partial<User>) => {
+  const response = await apiClient.put(`/Users/${id}`, user);
+  return response.data;
+};
+
+export const deleteUser = async (id: number) => {
+  const response = await apiClient.delete(`/Users/${id}`);
+  return response.data;
+};
+```
+
+## 3. Создаем хук для серверной пагинации (src/hooks/useServerPagination.ts)
+
+```typescript
+import { useState, useCallback, useEffect } from 'react';
+import { getUsersPaginated } from '../api/users';
+import { User, PaginatedResponse } from '../types';
+import { useLoading } from '../contexts/LoadingContext';
+
+type UseServerPaginationProps = {
+  initialPageSize?: number;
+  initialPageNumber?: number;
+  autoLoad?: boolean;
+};
+
+export const useServerPagination = ({
+  initialPageSize = 5,
+  initialPageNumber = 1,
+  autoLoad = true,
+}: UseServerPaginationProps = {}) => {
+  const [data, setData] = useState<User[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pageNumber, setPageNumber] = useState(initialPageNumber);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { withLoading } = useLoading();
+
+  const loadPage = useCallback(async () => {
+    try {
+      setError(null);
+      const response = await withLoading(
+        getUsersPaginated({ pageNumber, pageSize })
+      ) as PaginatedResponse<User>;
+      
+      setData(response.data);
+      setTotalCount(response.count);
+      setTotalPages(response.totalPages);
+      return response;
+    } catch (err) {
+      setError('Не удалось загрузить пользователей');
+      console.error(err);
+      throw err;
+    }
+  }, [pageNumber, pageSize, withLoading]);
+
+  useEffect(() => {
+    if (autoLoad) {
+      loadPage();
+    }
+  }, [pageNumber, pageSize, autoLoad, loadPage]);
+
+  const goToPage = useCallback((page: number) => {
+    setPageNumber(Math.max(1, Math.min(page, totalPages)));
+  }, [totalPages]);
+
+  const nextPage = useCallback(() => {
+    if (pageNumber < totalPages) {
+      setPageNumber(prev => prev + 1);
+    }
+  }, [pageNumber, totalPages]);
+
+  const prevPage = useCallback(() => {
+    if (pageNumber > 1) {
+      setPageNumber(prev => prev - 1);
+    }
+  }, [pageNumber]);
+
+  const changePageSize = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPageNumber(1); // Сбрасываем на первую страницу
+  }, []);
+
+  const refresh = useCallback(() => {
+    return loadPage();
+  }, [loadPage]);
+
+  return {
+    // Данные
+    data,
+    totalCount,
+    totalPages,
+    loading,
+    error,
+    
+    // Параметры
+    pageNumber,
+    pageSize,
+    
+    // Методы
+    loadPage,
+    goToPage,
+    nextPage,
+    prevPage,
+    changePageSize,
+    refresh,
+    
+    // Вспомогательные значения
+    hasNextPage: pageNumber < totalPages,
+    hasPrevPage: pageNumber > 1,
+    isFirstPage: pageNumber === 1,
+    isLastPage: pageNumber === totalPages,
+    from: (pageNumber - 1) * pageSize + 1,
+    to: Math.min(pageNumber * pageSize, totalCount),
+  };
+};
+```
+
+## 4. Создаем компонент ServerPaginationControls (src/components/ServerPaginationControls.tsx)
+
+```typescript
+import React from 'react';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    Box,
-    Button,
-    Chip,
-    TableSortLabel,
-    TablePagination,
-    TextField,
-    InputAdornment,
-    IconButton,
-    Tooltip,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogContentText,
-    DialogActions,
-    LinearProgress
+  Box,
+  IconButton,
+  Typography,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Paper,
+  Tooltip,
 } from '@mui/material';
 import {
-    Refresh as RefreshIcon,
-    Search as SearchIcon,
-    Close as CloseIcon,
-    Add as AddIcon,
-    Delete as DeleteIcon,
-    Edit as EditIcon
-} from '@mui/icons-material';
-import { usersService, PaginatedResult } from '../services/users.service';
-import { messageService } from '../services/message.service';
-import User from '../models/user.entity';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import AddUserDialog from '../components/AddUserDialog';
-import './Users.css';
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from 'lucide-react';
 
-type Order = 'asc' | 'desc';
+type ServerPaginationControlsProps = {
+  pageNumber: number;
+  totalPages: number;
+  pageSize: number;
+  pageSizeOptions?: number[];
+  totalCount: number;
+  from: number;
+  to: number;
+  loading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+};
 
-interface SortState {
-    column: keyof User | null;
-    direction: Order;
-}
+export const ServerPaginationControls = ({
+  pageNumber,
+  totalPages,
+  pageSize,
+  pageSizeOptions = [5, 10, 25, 50],
+  totalCount,
+  from,
+  to,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
+  hasNextPage,
+  hasPrevPage,
+}: ServerPaginationControlsProps) => {
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        mt: 2,
+        p: 2,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 2,
+        bgcolor: 'background.default',
+      }}
+    >
+      {/* Информация о записях */}
+      <Typography variant="body2" color="text.secondary">
+        Записи {from}-{to} из {totalCount}
+      </Typography>
 
-const Users: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    
-    // Параметры пагинации (в API нумерация с 1)
-    const [pageNumber, setPageNumber] = useState(1);
-    const [pageSize, setPageSize] = useState(5);
-    const [totalItems, setTotalItems] = useState(0);
-    
-    // Состояния для сортировки
-    const [sortState, setSortState] = useState<SortState>({
-        column: null,
-        direction: 'asc'
-    });
-    
-    // Состояние для поиска (клиентский поиск по загруженной странице)
-    const [searchText, setSearchText] = useState('');
-    const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-    
-    // Состояния для диалогов
-    const [addDialogOpen, setAddDialogOpen] = useState(false);
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [userToDelete, setUserToDelete] = useState<User | null>(null);
-    
-    const { currentUser } = useAuth();
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    // Загрузка данных с сервера с параметрами пагинации
-    const loadData = useCallback(async () => {
-        if (!currentUser) return;
-
-        try {
-            setLoading(true);
-            setError(null);
-            
-            console.log(`Загрузка страницы ${pageNumber}, размер ${pageSize}`);
-            const result = await usersService.getAllWithPagination(pageSize, pageNumber);
-            
-            console.log('Получены данные:', result);
-            setUsers(result.data);
-            setFilteredUsers(result.data); // Инициализируем отфильтрованные данные
-            setTotalItems(result.count);
-            
-        } catch (err: any) {
-            console.error('Ошибка загрузки:', err);
-            if (err.response?.status === 401) {
-                setError('Сессия истекла. Пожалуйста, войдите в систему заново.');
-                setTimeout(() => {
-                    navigate('/auth', { state: { from: location } });
-                }, 2000);
-            } else {
-                setError('Не удалось загрузить пользователей');
-            }
-        } finally {
-            setLoading(false);
-        }
-    }, [currentUser, pageNumber, pageSize, navigate, location]);
-
-    useEffect(() => {
-        if (!currentUser) {
-            navigate('/auth', { state: { from: location } });
-            return;
-        }
-        loadData();
-    }, [currentUser, navigate, location, pageNumber, pageSize, loadData]);
-
-    // Обработчик изменения страницы
-    const handlePageChange = (event: unknown, newPage: number) => {
-        // Material UI пагинация с 0, API с 1
-        setPageNumber(newPage + 1);
-    };
-
-    const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const newSize = parseInt(event.target.value, 10);
-        setPageSize(newSize);
-        setPageNumber(1); // Сбрасываем на первую страницу
-    };
-
-    // Локальная сортировка для текущей страницы
-    const sortUsers = (usersToSort: User[], column: keyof User | null, direction: Order) => {
-        if (!column) return usersToSort;
-        
-        return [...usersToSort].sort((a, b) => {
-            const aValue = a[column]?.toString() || '';
-            const bValue = b[column]?.toString() || '';
-            
-            if (direction === 'asc') {
-                return aValue.localeCompare(bValue);
-            } else {
-                return bValue.localeCompare(aValue);
-            }
-        });
-    };
-
-    // Локальный поиск по текущей странице
-    const filterUsers = (usersToFilter: User[], search: string) => {
-        if (!search.trim()) return usersToFilter;
-        
-        return usersToFilter.filter(user => 
-            user.login.toLowerCase().includes(search.toLowerCase()) ||
-            (user.name && user.name.toLowerCase().includes(search.toLowerCase()))
-        );
-    };
-
-    const handleSort = (column: keyof User) => {
-        const isAsc = sortState.column === column && sortState.direction === 'asc';
-        const newDirection = isAsc ? 'desc' : 'asc';
-        
-        setSortState({
-            column,
-            direction: newDirection
-        });
-        
-        // Применяем сортировку к текущим данным
-        const sorted = sortUsers(users, column, newDirection);
-        setUsers(sorted);
-        
-        // Также применяем к отфильтрованным
-        const filteredSorted = sortUsers(filteredUsers, column, newDirection);
-        setFilteredUsers(filteredSorted);
-    };
-
-    const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const searchValue = event.target.value;
-        setSearchText(searchValue);
-        
-        const filtered = filterUsers(users, searchValue);
-        const sorted = sortUsers(filtered, sortState.column, sortState.direction);
-        setFilteredUsers(sorted);
-    };
-
-    const handleClearSearch = () => {
-        setSearchText('');
-        const sorted = sortUsers(users, sortState.column, sortState.direction);
-        setFilteredUsers(sorted);
-    };
-
-    // CRUD операции с перезагрузкой данных
-    const handleAddUser = async (newUser: Partial<User>) => {
-        try {
-            setAddDialogOpen(false);
-            
-            await usersService.create(newUser as User);
-            messageService.message('Пользователь успешно создан', 3000, '#3F51B5');
-            
-            // Перезагружаем текущую страницу
-            await loadData();
-        } catch (err: any) {
-            console.error('Error creating user:', err);
-            messageService.error(err.response?.data?.message || 'Ошибка при создании пользователя');
-        }
-    };
-
-    const handleDeleteClick = (user: User) => {
-        setUserToDelete(user);
-        setDeleteDialogOpen(true);
-    };
-
-    const handleDeleteConfirm = async () => {
-        if (!userToDelete) return;
-
-        try {
-            setDeleteDialogOpen(false);
-            console.log(`Удаление пользователя: ${userToDelete.login}`);
-            
-            await usersService.del(userToDelete.id);
-            messageService.message(`Пользователь ${userToDelete.login} удален`, 3000, '#3F51B5');
-            
-            // Перезагружаем текущую страницу
-            await loadData();
-        } catch (err: any) {
-            console.error('Error deleting user:', err);
-            messageService.error(err.response?.data?.message || 'Ошибка при удалении пользователя');
-        } finally {
-            setUserToDelete(null);
-        }
-    };
-
-    const handleDeleteCancel = () => {
-        setDeleteDialogOpen(false);
-        setUserToDelete(null);
-    };
-
-    const handleEditClick = (userId: number) => {
-        navigate(`/edit/${userId}`);
-    };
-
-    const handleRefresh = () => {
-        loadData();
-    };
-
-    if (!currentUser) {
-        return null;
-    }
-
-    return (
-        <div className="users-container">
-            {/* Индикатор загрузки */}
-            {loading && <LinearProgress className="loading-bar" />}
-
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h4" component="h1">
-                    Пользователи: {filteredUsers.length} из {totalItems}
-                </Typography>
-                <Box display="flex" gap={2}>
-                    <Button
-                        variant="contained"
-                        color="success"
-                        startIcon={<AddIcon />}
-                        onClick={() => setAddDialogOpen(true)}
-                        disabled={loading}
-                    >
-                        Создать
-                    </Button>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        startIcon={<RefreshIcon />}
-                        onClick={handleRefresh}
-                        disabled={loading}
-                    >
-                        Обновить
-                    </Button>
-                </Box>
-            </Box>
-
-            <Box className="search-container">
-                <TextField
-                    fullWidth
-                    variant="outlined"
-                    placeholder="Поиск по логину или имени на текущей странице..."
-                    value={searchText}
-                    onChange={handleSearch}
-                    disabled={loading}
-                    className="search-input"
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon color="action" />
-                            </InputAdornment>
-                        ),
-                        endAdornment: searchText && (
-                            <InputAdornment position="end">
-                                <IconButton
-                                    aria-label="clear search"
-                                    onClick={handleClearSearch}
-                                    edge="end"
-                                    size="small"
-                                >
-                                    <CloseIcon />
-                                </IconButton>
-                            </InputAdornment>
-                        )
-                    }}
-                />
-            </Box>
-
-            {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    {error}
-                </Alert>
-            )}
-            
-            {!loading && filteredUsers.length === 0 && !error ? (
-                <Alert severity="warning">
-                    {totalItems === 0 
-                        ? 'Сервер API не активен или нет пользователей'
-                        : 'Пользователи не найдены на текущей странице'}
-                </Alert>
-            ) : (
-                <>
-                    <TableContainer component={Paper} elevation={3}>
-                        <Table>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sortDirection={sortState.column === 'id' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'id'}
-                                            direction={sortState.column === 'id' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('id')}
-                                        >
-                                            ID
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortState.column === 'name' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'name'}
-                                            direction={sortState.column === 'name' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('name')}
-                                        >
-                                            Имя
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell sortDirection={sortState.column === 'login' ? sortState.direction : false}>
-                                        <TableSortLabel
-                                            active={sortState.column === 'login'}
-                                            direction={sortState.column === 'login' ? sortState.direction : 'asc'}
-                                            onClick={() => handleSort('login')}
-                                        >
-                                            Логин
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell align="center">Действия</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {filteredUsers.map((user) => (
-                                    <TableRow key={user.id}>
-                                        <TableCell>{user.id}</TableCell>
-                                        <TableCell>{user.name || '-'}</TableCell>
-                                        <TableCell>{user.login || '-'}</TableCell>
-                                        <TableCell align="center">
-                                            <Box display="flex" gap={1} justifyContent="center">
-                                                <Tooltip title="Редактировать">
-                                                    <IconButton
-                                                        color="primary"
-                                                        size="small"
-                                                        onClick={() => handleEditClick(user.id)}
-                                                        disabled={loading}
-                                                    >
-                                                        <EditIcon />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Удалить">
-                                                    <IconButton
-                                                        color="error"
-                                                        size="small"
-                                                        onClick={() => handleDeleteClick(user)}
-                                                        disabled={loading}
-                                                    >
-                                                        <DeleteIcon />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            </Box>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-
-                    {/* Пагинация */}
-                    <TablePagination
-                        rowsPerPageOptions={[5, 10, 25, 50]}
-                        component="div"
-                        count={totalItems}
-                        rowsPerPage={pageSize}
-                        page={pageNumber - 1} // Material UI с 0, API с 1
-                        onPageChange={handlePageChange}
-                        onRowsPerPageChange={handleChangeRowsPerPage}
-                        labelRowsPerPage="Строк на странице:"
-                        labelDisplayedRows={({ from, to, count }) => 
-                            `${from}-${to} из ${count !== -1 ? count : `больше чем ${to}`}`}
-                        showFirstButton
-                        showLastButton
-                        disabled={loading}
-                    />
-                </>
-            )}
-
-            {/* Диалог добавления пользователя */}
-            <AddUserDialog
-                open={addDialogOpen}
-                onClose={() => setAddDialogOpen(false)}
-                onSave={handleAddUser}
-            />
-
-            {/* Диалог подтверждения удаления */}
-            <Dialog
-                open={deleteDialogOpen}
-                onClose={handleDeleteCancel}
-                aria-labelledby="delete-dialog-title"
+      {/* Навигация по страницам */}
+      <Box display="flex" alignItems="center" gap={1}>
+        <Tooltip title="Первая страница">
+          <span>
+            <IconButton
+              onClick={() => onPageChange(1)}
+              disabled={!hasPrevPage || loading}
+              size="small"
             >
-                <DialogTitle id="delete-dialog-title">
-                    Подтверждение удаления
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Вы действительно хотите удалить пользователя {userToDelete?.login}?
-                        Это действие нельзя отменить.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleDeleteCancel} color="primary">
-                        Отмена
-                    </Button>
-                    <Button onClick={handleDeleteConfirm} color="error" autoFocus>
-                        Удалить
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </div>
-    );
-};
+              <ChevronsLeft size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
 
-export default Users;
+        <Tooltip title="Предыдущая страница">
+          <span>
+            <IconButton
+              onClick={() => onPageChange(pageNumber - 1)}
+              disabled={!hasPrevPage || loading}
+              size="small"
+            >
+              <ChevronLeft size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
+
+        <Typography variant="body2" sx={{ mx: 1 }}>
+          Страница {pageNumber} из {totalPages}
+        </Typography>
+
+        <Tooltip title="Следующая страница">
+          <span>
+            <IconButton
+              onClick={() => onPageChange(pageNumber + 1)}
+              disabled={!hasNextPage || loading}
+              size="small"
+            >
+              <ChevronRight size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
+
+        <Tooltip title="Последняя страница">
+          <span>
+            <IconButton
+              onClick={() => onPageChange(totalPages)}
+              disabled={!hasNextPage || loading}
+              size="small"
+            >
+              <ChevronsRight size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </Box>
+
+      {/* Выбор количества записей на странице */}
+      <FormControl size="small" sx={{ minWidth: 120 }}>
+        <InputLabel id="page-size-label">На странице</InputLabel>
+        <Select
+          labelId="page-size-label"
+          value={pageSize}
+          label="На странице"
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          disabled={loading}
+        >
+          {pageSizeOptions.map((option) => (
+            <MenuItem key={option} value={option}>
+              {option} записей
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </Paper>
+  );
+};
 ```
 
-## 3. Обновление сервиса уведомлений с поддержкой кастомизации цвета
+## 5. Создаем компонент StatsCards (src/components/StatsCards.tsx)
 
-**src/services/message.service.ts:**
 ```typescript
-import toast from 'react-hot-toast';
+import React from 'react';
+import { Grid, Paper, Typography, Box } from '@mui/material';
+import { Users, Files, Activity } from 'lucide-react';
 
-class MessageService {
-    message(text: string, duration: number = 3000, backgroundColor?: string) {
-        toast.success(text, { 
-            duration,
-            style: backgroundColor ? {
-                background: backgroundColor,
-                color: '#fff',
-            } : undefined
-        });
-    }
-
-    error(text: string, duration: number = 3000) {
-        toast.error(text, { duration });
-    }
-
-    info(text: string, duration: number = 3000) {
-        toast(text, { duration });
-    }
-
-    warning(text: string, duration: number = 3000) {
-        toast(text, {
-            duration,
-            icon: '⚠️',
-            style: {
-                background: '#fff3e0',
-                color: '#e65100',
-            },
-        });
-    }
-}
-
-export const messageService = new MessageService();
-```
-
-## 4. Обновление стилей для компонента Users
-
-**src/pages/Users.css:**
-```css
-.users-container {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 1rem;
-    margin: 1rem;
-    padding: 1rem;
-    min-width: 0;
-    position: relative;
-}
-
-.loading-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1000;
-}
-
-.search-container {
-    margin-bottom: 1rem;
-}
-
-.search-input {
-    width: 100%;
-}
-
-.MuiTableRow-root:hover {
-    background-color: rgba(63, 81, 181, 0.04);
-    transition: background-color 0.2s ease;
-}
-
-.MuiTableSortLabel-active {
-    color: #3f51b5 !important;
-    font-weight: bold !important;
-}
-
-/* Стили для пагинации */
-.MuiTablePagination-root {
-    margin-top: 1rem;
-    background-color: #f5f5f5;
-    border-radius: 4px;
-}
-
-/* Адаптивность */
-@media (max-width: 600px) {
-    .users-container {
-        margin: 0.5rem;
-        padding: 0.5rem;
-    }
-    
-    .MuiTableCell-root {
-        padding: 8px !important;
-    }
-}
-```
-
-## 5. Альтернативный вариант с кастомным хуком для пагинации
-
-**src/hooks/useServerPagination.ts:**
-```tsx
-import { useState, useCallback } from 'react';
-import { usersService, PaginatedResult } from '../services/users.service';
-import User from '../models/user.entity';
-
-interface UseServerPaginationProps {
-    initialPageSize?: number;
-    initialPageNumber?: number;
-}
-
-export const useServerPagination = (props?: UseServerPaginationProps) => {
-    const [pageNumber, setPageNumber] = useState(props?.initialPageNumber || 1);
-    const [pageSize, setPageSize] = useState(props?.initialPageSize || 5);
-    const [totalItems, setTotalItems] = useState(0);
-    const [data, setData] = useState<User[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const loadPage = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            
-            const result = await usersService.getAllWithPagination(pageSize, pageNumber);
-            
-            setData(result.data);
-            setTotalItems(result.count);
-            
-            return result;
-        } catch (err: any) {
-            setError(err.message || 'Ошибка загрузки данных');
-            throw err;
-        } finally {
-            setLoading(false);
-        }
-    }, [pageNumber, pageSize]);
-
-    const goToPage = (newPage: number) => {
-        setPageNumber(newPage);
-    };
-
-    const changePageSize = (newSize: number) => {
-        setPageSize(newSize);
-        setPageNumber(1); // Сбрасываем на первую страницу
-    };
-
-    const refresh = () => {
-        return loadPage();
-    };
-
-    return {
-        // Данные
-        data,
-        totalItems,
-        loading,
-        error,
-        
-        // Параметры пагинации
-        pageNumber,
-        pageSize,
-        
-        // Методы
-        loadPage,
-        goToPage,
-        changePageSize,
-        refresh,
-        
-        // Сеттеры
-        setPageNumber,
-        setPageSize,
-    };
+type StatsCardsProps = {
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+  pageSize: number;
 };
+
+export const StatsCards = ({
+  totalCount,
+  totalPages,
+  currentPage,
+  pageSize,
+}: StatsCardsProps) => {
+  const cards = [
+    {
+      title: 'Всего записей',
+      value: totalCount,
+      icon: <Files size={24} />,
+      color: '#3f51b5',
+    },
+    {
+      title: 'Всего страниц',
+      value: totalPages,
+      icon: <Activity size={24} />,
+      color: '#f50057',
+    },
+    {
+      title: 'На текущей странице',
+      value: Math.min(pageSize, totalCount - (currentPage - 1) * pageSize),
+      icon: <Users size={24} />,
+      color: '#4caf50',
+    },
+  ];
+
+  return (
+    <Grid container spacing={2} sx={{ mb: 3 }}>
+      {cards.map((card, index) => (
+        <Grid item xs={12} sm={6} md={4} key={index}>
+          <Paper
+            sx={{
+              p: 2,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              borderLeft: `4px solid ${card.color}`,
+            }}
+          >
+            <Box
+              sx={{
+                width: 48,
+                height: 48,
+                borderRadius: '50%',
+                bgcolor: `${card.color}20`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: card.color,
+              }}
+            >
+              {card.icon}
+            </Box>
+            <Box>
+              <Typography variant="h5" fontWeight="bold">
+                {card.value}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {card.title}
+              </Typography>
+            </Box>
+          </Paper>
+        </Grid>
+      ))}
+    </Grid>
+  );
+};
+```
+
+## 6. Создаем страницу с серверной пагинацией (src/pages/UsersServerPage.tsx)
+
+```typescript
+import React, { useState, useEffect } from 'react';
+import {
+  Container,
+  Typography,
+  Box,
+  Button,
+  Paper,
+  Chip,
+  Alert,
+  LinearProgress,
+} from '@mui/material';
+import { RefreshCw, Server, Plus } from 'lucide-react';
+import { useServerPagination } from '../hooks/useServerPagination';
+import { useAuth } from '../contexts/AuthContext';
+import { UsersTable } from '../components/UsersTable';
+import { SearchBar } from '../components/SearchBar';
+import { ServerPaginationControls } from '../components/ServerPaginationControls';
+import { StatsCards } from '../components/StatsCards';
+import { AddUserModal } from '../components/AddUserModal';
+import { ConfirmDialog } from '../components/guards/ConfirmDialog';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { deleteUser, createUser } from '../api/users';
+
+export const UsersServerPage = () => {
+  const { token } = useAuth();
+  const [searchText, setSearchText] = useState('');
+  const [filteredData, setFilteredData] = useState<User[]>([]);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+
+  const {
+    data,
+    totalCount,
+    totalPages,
+    loading,
+    error,
+    pageNumber,
+    pageSize,
+    goToPage,
+    changePageSize,
+    refresh,
+    hasNextPage,
+    hasPrevPage,
+    from,
+    to,
+  } = useServerPagination({
+    initialPageSize: 5,
+    initialPageNumber: 1,
+    autoLoad: true,
+  });
+
+  // Локальный поиск по текущей странице
+  useEffect(() => {
+    if (!searchText.trim()) {
+      setFilteredData(data);
+    } else {
+      const searchLower = searchText.toLowerCase();
+      const filtered = data.filter(
+        (user) =>
+          user.login.toLowerCase().includes(searchLower) ||
+          user.name?.toLowerCase().includes(searchLower) ||
+          user.id.toString().includes(searchLower)
+      );
+      setFilteredData(filtered);
+    }
+  }, [data, searchText]);
+
+  const handleAddUser = async (userData: {
+    login: string;
+    password: string;
+    name?: string;
+  }) => {
+    await createUser(userData);
+    await refresh();
+  };
+
+  const handleDeleteClick = (user: User) => {
+    setUserToDelete(user);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!userToDelete) return;
+
+    try {
+      await deleteUser(userToDelete.id);
+      await refresh();
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setUserToDelete(null);
+  };
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      {/* Заголовок */}
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+        <Box display="flex" alignItems="center" gap={2}>
+          <Server size={32} color="#3f51b5" />
+          <Typography variant="h4">Серверная пагинация</Typography>
+          <Chip
+            label={`Страница ${pageNumber} из ${totalPages}`}
+            color="primary"
+            size="small"
+          />
+        </Box>
+
+        <Box display="flex" gap={2}>
+          <Button
+            variant="contained"
+            color="success"
+            startIcon={<Plus size={18} />}
+            onClick={() => setAddModalOpen(true)}
+            disabled={loading}
+          >
+            Создать
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<RefreshCw size={18} />}
+            onClick={refresh}
+            disabled={loading}
+          >
+            Обновить
+          </Button>
+        </Box>
+      </Box>
+
+      {/* Статистика */}
+      <StatsCards
+        totalCount={totalCount}
+        totalPages={totalPages}
+        currentPage={pageNumber}
+        pageSize={pageSize}
+      />
+
+      {/* Индикатор загрузки */}
+      {loading && <LinearProgress sx={{ mb: 2 }} />}
+
+      {/* Поиск */}
+      <Paper sx={{ p: 2, mb: 2 }}>
+        <SearchBar
+          value={searchText}
+          onChange={setSearchText}
+          placeholder="Поиск по текущей странице (ID, логин, имя)..."
+          disabled={loading}
+        />
+        {searchText && (
+          <Box display="flex" justifyContent="space-between" alignItems="center" mt={1}>
+            <Typography variant="caption" color="text.secondary">
+              Найдено на странице: {filteredData.length} из {data.length}
+            </Typography>
+            <Button size="small" onClick={() => setSearchText('')}>
+              Очистить
+            </Button>
+          </Box>
+        )}
+      </Paper>
+
+      {/* Ошибка */}
+      {error && <ErrorMessage message={error} onRetry={refresh} />}
+
+      {/* Таблица */}
+      <Paper sx={{ p: 2 }}>
+        <UsersTable
+          users={filteredData}
+          sortConfig={{ key: null, direction: 'asc' }}
+          onSort={() => {}}
+          onDelete={handleDeleteClick}
+        />
+
+        {filteredData.length === 0 && !loading && !error && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            {searchText
+              ? 'Ничего не найдено на текущей странице'
+              : 'Нет данных для отображения'}
+          </Alert>
+        )}
+      </Paper>
+
+      {/* Пагинация */}
+      {totalCount > 0 && (
+        <ServerPaginationControls
+          pageNumber={pageNumber}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={[5, 10, 25, 50]}
+          totalCount={totalCount}
+          from={from}
+          to={to}
+          loading={loading}
+          onPageChange={goToPage}
+          onPageSizeChange={changePageSize}
+          hasNextPage={hasNextPage}
+          hasPrevPage={hasPrevPage}
+        />
+      )}
+
+      {/* Модальное окно добавления */}
+      <AddUserModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        onSave={handleAddUser}
+      />
+
+      {/* Диалог подтверждения удаления */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Подтверждение удаления"
+        message={`Вы действительно хотите удалить пользователя ${userToDelete?.login}?`}
+        confirmText="Удалить"
+        cancelText="Отмена"
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+        severity="error"
+      />
+    </Container>
+  );
+};
+```
+
+## 7. Обновляем UsersTable с поддержкой удаления (src/components/UsersTable.tsx)
+
+```typescript
+import React from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Typography,
+  IconButton,
+  Tooltip,
+  Avatar,
+  Box,
+  Chip,
+} from '@mui/material';
+import { Eye, Edit2, Trash2, User as UserIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+import { SortableTableHeader } from './SortableTableHeader';
+import { SortConfig } from '../hooks/useSort';
+
+type UsersTableProps = {
+  users: User[];
+  sortConfig: SortConfig<User>;
+  onSort: (field: keyof User) => void;
+  onDelete?: (user: User) => void;
+};
+
+export const UsersTable = ({ users, sortConfig, onSort, onDelete }: UsersTableProps) => {
+  const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+
+  if (users.length === 0) {
+    return (
+      <Typography color="text.secondary" align="center" py={4}>
+        Нет пользователей
+      </Typography>
+    );
+  }
+
+  return (
+    <TableContainer component={Paper} variant="outlined">
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Пользователь</TableCell>
+            <SortableTableHeader<User>
+              field="id"
+              label="ID"
+              currentSort={sortConfig.key}
+              direction={sortConfig.direction}
+              onSort={onSort}
+              width={80}
+            />
+            <SortableTableHeader<User>
+              field="login"
+              label="Логин"
+              currentSort={sortConfig.key}
+              direction={sortConfig.direction}
+              onSort={onSort}
+            />
+            <TableCell align="center" width={160}>Действия</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} hover>
+              <TableCell>
+                <Box display="flex" alignItems="center" gap={2}>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      bgcolor: currentUser?.id === user.id ? 'primary.main' : 'secondary.main',
+                    }}
+                  >
+                    {user.login.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="body1">
+                      {user.name || user.login}
+                    </Typography>
+                    {user.name && (
+                      <Typography variant="caption" color="text.secondary">
+                        @{user.login}
+                      </Typography>
+                    )}
+                  </Box>
+                  {currentUser?.id === user.id && (
+                    <Chip
+                      label="Это вы"
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                    />
+                  )}
+                </Box>
+              </TableCell>
+              <TableCell>{user.id}</TableCell>
+              <TableCell>{user.login}</TableCell>
+              <TableCell align="center">
+                <Tooltip title="Просмотреть профиль">
+                  <IconButton
+                    size="small"
+                    onClick={() => navigate(`/profile/${user.id}`)}
+                    sx={{ mr: 1 }}
+                  >
+                    <Eye size={18} />
+                  </IconButton>
+                </Tooltip>
+                
+                {currentUser?.id === user.id && (
+                  <Tooltip title="Редактировать">
+                    <IconButton
+                      size="small"
+                      onClick={() => navigate(`/profile/${user.id}/edit`)}
+                      sx={{ mr: 1 }}
+                    >
+                      <Edit2 size={18} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+
+                {currentUser?.id !== user.id && onDelete && (
+                  <Tooltip title="Удалить">
+                    <IconButton
+                      size="small"
+                      onClick={() => onDelete(user)}
+                      color="error"
+                    >
+                      <Trash2 size={18} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+};
+```
+
+## 8. Обновляем App.tsx с новым маршрутом
+
+```typescript
+// Добавить импорт
+import { UsersServerPage } from './pages/UsersServerPage';
+
+// Добавить маршрут в Routes
+<Route path="/users-server" element={
+  <AuthGuard>
+    <UsersServerPage />
+  </AuthGuard>
+} />
+```
+
+## 9. Добавляем ссылку на страницу в HomePage
+
+```typescript
+// Добавить кнопку
+<Button
+  variant="outlined"
+  startIcon={<Server size={20} />}
+  onClick={() => navigate('/users-server')}
+>
+  Серверная пагинация
+</Button>
 ```
 
 ## Тестирование функциональности
 
 1. **Серверная пагинация**:
-   - При загрузке страницы отправляется запрос с параметрами `PageSize=5&PageNumber=1`
-   - При изменении страницы отправляется новый запрос
+   - При загрузке страницы отправляется запрос с `pageSize=5&pageNumber=1`
+   - При переключении страницы отправляется новый запрос
    - Общее количество элементов отображается корректно
 
-2. **CRUD с перезагрузкой**:
+2. **Статистика**:
+   - Карточки показывают общее количество записей, страниц и записей на текущей странице
+   - Обновляются при изменении параметров
+
+3. **Поиск**:
+   - Поиск работает только по текущей загруженной странице
+   - Показывает количество найденных записей на странице
+
+4. **CRUD операции**:
    - При создании/удалении пользователя данные перезагружаются
-   - Отображаются уведомления с синим фоном (#3F51B5)
+   - Текущая страница обновляется с новыми данными
 
-3. **Локальные операции**:
-   - Поиск работает по текущей загруженной странице
-   - Сортировка применяется к данным на текущей странице
+5. **Навигация**:
+   - Кнопки первой/последней страницы работают корректно
+   - Можно изменить количество записей на странице
 
-## Настройка цвета уведомлений (задание)
+## Что получилось:
 
-Для изменения цвета уведомлений на #3F51B5, мы уже добавили параметр `backgroundColor` в метод `message()` сервиса `messageService`.
-
-Пример использования:
-```typescript
-messageService.message('Пользователь успешно создан', 3000, '#3F51B5');
-```
-
-## Сравнение Angular vs React подходов
-
-| Angular | React |
-|---------|-------|
-| `HttpParams` для query параметров | `URLSearchParams` |
-| `signal<number>(5)` для состояния | `useState(5)` |
-| `(page)="onPageChange($event)"` | `onPageChange` обработчик |
-| `[pageIndex]="pageNumber() - 1"` | `page={pageNumber - 1}` |
-| `MatSnackBar` с кастомизацией | `react-hot-toast` с кастомными стилями |
-
-## Команды Git
-
-```bash
-# Проверка статуса
-git status
-
-# Создание ветки sprint15
-git switch -c sprint15
-
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint15: Серверная пагинация"
-
-# Переключение на master
-git switch master
-
-# Ребейз sprint15 в master
-git rebase sprint15
-```
-
-Эта реализация полностью повторяет функциональность Angular с:
-- Серверной пагинацией через API параметры
-- Корректной синхронизацией индексов страниц (Material UI с 0, API с 1)
-- Перезагрузкой данных после CRUD операций
-- Кастомизированными уведомлениями с цветом #3F51B5
+✅ **Серверная пагинация** - данные загружаются постранично
+✅ **Статистика** - карточки с информацией о данных
+✅ **Поиск по странице** - локальный поиск по загруженным данным
+✅ **CRUD интеграция** - перезагрузка после операций
+✅ **Удобная навигация** - кнопки и выбор размера страницы
+✅ **Оптимизация** - загружаются только нужные данные

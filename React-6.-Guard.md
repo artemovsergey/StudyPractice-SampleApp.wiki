@@ -1,813 +1,697 @@
-# Переписываем Sprint 6 (Guards/Защитники маршрутов) на React
+# Sprint 6 на React (Защитники маршрутов)
 
-В React для защиты маршрутов мы будем использовать:
-- **Protected Route компоненты** (аналог CanActivate)
-- **Хуки React Router** для навигации
-- **Компонент-обертку** для проверки несохраненных изменений (аналог CanDeactivate)
+Добавляем защиту маршрутов (Auth Guard) и защиту от несохраненных изменений (CanDeactivate).
 
-## 1. Создание Auth Guard (защита авторизованных пользователей)
+## 1. Создаем компонент AuthGuard (src/components/guards/AuthGuard.tsx)
 
-**src/guards/AuthGuard.tsx:**
-```tsx
+```typescript
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import toast from 'react-hot-toast';
+import { useAuth } from '../../contexts/AuthContext';
+import { CircularProgress, Box, Alert } from '@mui/material';
 
-interface AuthGuardProps {
-    children: React.ReactNode;
-}
-
-export const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
-    const { currentUser } = useAuth();
-    const location = useLocation();
-
-    if (!currentUser) {
-        // Показываем уведомление
-        toast.error('Пользователь не авторизован', { duration: 3000 });
-        
-        // Перенаправляем на страницу авторизации с сохранением returnUrl
-        return <Navigate to="/auth" state={{ from: location }} replace />;
-    }
-
-    return <>{children}</>;
+type AuthGuardProps = {
+  children: React.ReactNode;
+  redirectTo?: string;
 };
-```
 
-## 2. Создание Guard для предотвращения несохраненных изменений
+export const AuthGuard = ({ children, redirectTo = '/login' }: AuthGuardProps) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
 
-**src/guards/PreventUnsavedChanges.tsx:**
-```tsx
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-
-interface PreventUnsavedChangesProps {
-    when: boolean;
-    message?: string;
-    children: React.ReactNode;
-}
-
-export const PreventUnsavedChanges: React.FC<PreventUnsavedChangesProps> = ({ 
-    when, 
-    message = 'Вы хотите продолжить? Несохраненные изменения будут потеряны.',
-    children 
-}) => {
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    React.useEffect(() => {
-        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (when) {
-                e.preventDefault();
-                e.returnValue = message;
-                return message;
-            }
-        };
-
-        const handleNavigation = (e: PopStateEvent) => {
-            if (when) {
-                e.preventDefault();
-                const confirmLeave = window.confirm(message);
-                if (!confirmLeave) {
-                    // Если пользователь отменил уход, возвращаем его обратно
-                    window.history.pushState(null, '', location.pathname);
-                }
-            }
-        };
-
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        window.addEventListener('popstate', handleNavigation);
-
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-            window.removeEventListener('popstate', handleNavigation);
-        };
-    }, [when, message, location.pathname]);
-
-    // Перехватываем клики по ссылкам внутри приложения
-    const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
-        if (when) {
-            e.preventDefault();
-            const confirmLeave = window.confirm(message);
-            if (confirmLeave) {
-                navigate(to);
-            }
-        }
-    };
-
-    // Клонируем children и добавляем обработчик для ссылок
-    const childrenWithProps = React.Children.map(children, child => {
-        if (React.isValidElement(child) && child.type === 'a') {
-            return React.cloneElement(child, {
-                onClick: (e: React.MouseEvent<HTMLAnchorElement>) => 
-                    handleLinkClick(e, (child.props as any).href)
-            });
-        }
-        return child;
-    });
-
-    return <>{childrenWithProps}</>;
-};
-```
-
-## 3. Создание компонента для проверки несохраненных изменений в форме
-
-**src/hooks/usePreventUnsavedChanges.ts:**
-```tsx
-import { useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-
-export const usePreventUnsavedChanges = (isDirty: boolean, message?: string) => {
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    useEffect(() => {
-        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (isDirty) {
-                e.preventDefault();
-                e.returnValue = message || 'Вы хотите продолжить? Несохраненные изменения будут потеряны.';
-                return e.returnValue;
-            }
-        };
-
-        const handleNavigation = (e: PopStateEvent) => {
-            if (isDirty) {
-                e.preventDefault();
-                const confirmLeave = window.confirm(message || 'Вы хотите продолжить? Несохраненные изменения будут потеряны.');
-                if (!confirmLeave) {
-                    // Возвращаем пользователя обратно
-                    window.history.pushState(null, '', location.pathname);
-                }
-            }
-        };
-
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        window.addEventListener('popstate', handleNavigation);
-
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-            window.removeEventListener('popstate', handleNavigation);
-        };
-    }, [isDirty, message, location.pathname]);
-};
-```
-
-## 4. Обновление компонента Sign с защитой от несохраненных изменений
-
-**src/pages/Sign.tsx:**
-```tsx
-import React, { useState, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { useNavigate, useLocation } from 'react-router-dom';
-import {
-    Container,
-    Paper,
-    Typography,
-    TextField,
-    Button,
-    IconButton,
-    InputAdornment,
-    Alert,
-    Box,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogContentText,
-    DialogActions
-} from '@mui/material';
-import { Visibility, VisibilityOff, PersonAdd } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext';
-import { usePreventUnsavedChanges } from '../hooks/usePreventUnsavedChanges';
-import toast from 'react-hot-toast';
-import './Sign.css';
-
-interface SignFormData {
-    login: string;
-    password: string;
-    name: string;
-}
-
-const Sign: React.FC = () => {
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
-    const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
-    const { register: registerUser, currentUser } = useAuth();
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    const {
-        control,
-        handleSubmit,
-        formState: { errors, isValid, isDirty, touchedFields },
-        watch
-    } = useForm<SignFormData>({
-        mode: 'onChange',
-        defaultValues: {
-            login: '',
-            password: '',
-            name: ''
-        }
-    });
-
-    const loginValue = watch('login');
-
-    // Используем хук для предотвращения несохраненных изменений
-    usePreventUnsavedChanges(isDirty, 'У вас есть несохраненные изменения. Вы действительно хотите покинуть страницу?');
-
-    // Перехватываем попытки навигации
-    useEffect(() => {
-        const handleNavigation = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            const link = target.closest('a');
-            
-            if (link && isDirty) {
-                e.preventDefault();
-                const href = link.getAttribute('href');
-                if (href && !href.startsWith('#')) {
-                    setPendingNavigation(href);
-                    setShowLeaveDialog(true);
-                }
-            }
-        };
-
-        document.addEventListener('click', handleNavigation);
-        return () => document.removeEventListener('click', handleNavigation);
-    }, [isDirty]);
-
-    const validateLogin = (value: string) => {
-        if (!value) {
-            return 'Логин обязателен';
-        }
-        if (value === 'admin') {
-            return 'Недопустимый логин пользователя!';
-        }
-        return undefined;
-    };
-
-    const validatePassword = (value: string) => {
-        if (!value) {
-            return 'Пароль обязателен';
-        }
-        if (value.length > 8) {
-            return 'Максимум 8 символов';
-        }
-        return undefined;
-    };
-
-    const onSubmit = async (data: SignFormData) => {
-        try {
-            setLoading(true);
-            await registerUser(data);
-            toast.success('Регистрация успешна! Теперь войдите в систему');
-            navigate('/auth');
-        } catch (error: any) {
-            const errors = error.response?.data?.errors;
-            if (errors) {
-                Object.values(errors).forEach((err: any) => {
-                    toast.error(err[0]);
-                });
-            } else {
-                toast.error(error.response?.data?.message || 'Ошибка регистрации');
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleLeaveConfirm = () => {
-        setShowLeaveDialog(false);
-        if (pendingNavigation) {
-            navigate(pendingNavigation);
-        }
-        setPendingNavigation(null);
-    };
-
-    const handleLeaveCancel = () => {
-        setShowLeaveDialog(false);
-        setPendingNavigation(null);
-    };
-
-    // Если пользователь уже авторизован, перенаправляем на главную
-    useEffect(() => {
-        if (currentUser) {
-            navigate('/');
-        }
-    }, [currentUser, navigate]);
-
+  if (loading) {
     return (
-        <>
-            <Container maxWidth="sm" className="sign-container">
-                <Paper elevation={3} className="sign-paper">
-                    <Typography 
-                        variant="h4" 
-                        component="h1" 
-                        gutterBottom 
-                        align="center"
-                        style={{ color: '#3F51B5', fontWeight: 500 }}
-                    >
-                        Регистрация
-                    </Typography>
-                    
-                    <form onSubmit={handleSubmit(onSubmit)} className="sign-form">
-                        {/* Поле Name */}
-                        <Controller
-                            name="name"
-                            control={control}
-                            render={({ field }) => (
-                                <TextField
-                                    {...field}
-                                    fullWidth
-                                    label="Имя"
-                                    variant="outlined"
-                                    disabled={loading}
-                                    autoComplete="off"
-                                    error={!!errors.name}
-                                    helperText={errors.name?.message}
-                                />
-                            )}
-                        />
-                        
-                        {/* Поле Login */}
-                        <Controller
-                            name="login"
-                            control={control}
-                            rules={{ validate: validateLogin }}
-                            render={({ field }) => (
-                                <TextField
-                                    {...field}
-                                    fullWidth
-                                    label="Login"
-                                    variant="outlined"
-                                    disabled={loading}
-                                    autoComplete="off"
-                                    error={!!errors.login}
-                                    helperText={errors.login?.message}
-                                    required
-                                />
-                            )}
-                        />
-
-                        {loginValue === 'admin' && touchedFields.login && (
-                            <Alert severity="error" className="validation-alert">
-                                Недопустимый логин пользователя!
-                            </Alert>
-                        )}
-                        
-                        {/* Поле Password */}
-                        <Controller
-                            name="password"
-                            control={control}
-                            rules={{ validate: validatePassword }}
-                            render={({ field }) => (
-                                <TextField
-                                    {...field}
-                                    fullWidth
-                                    label="Password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    variant="outlined"
-                                    disabled={loading}
-                                    autoComplete="off"
-                                    error={!!errors.password}
-                                    helperText={errors.password?.message}
-                                    required
-                                    InputProps={{
-                                        endAdornment: (
-                                            <InputAdornment position="end">
-                                                <IconButton
-                                                    onClick={() => setShowPassword(!showPassword)}
-                                                    edge="end"
-                                                >
-                                                    {showPassword ? <VisibilityOff /> : <Visibility />}
-                                                </IconButton>
-                                            </InputAdornment>
-                                        )
-                                    }}
-                                />
-                            )}
-                        />
-
-                        {/* Индикатор несохраненных изменений */}
-                        {isDirty && (
-                            <Alert severity="info" className="dirty-indicator">
-                                ✏️ У вас есть несохраненные изменения
-                            </Alert>
-                        )}
-
-                        {/* Отладочная информация */}
-                        {process.env.NODE_ENV === 'development' && (
-                            <Box className="debug-info">
-                                <Typography variant="caption" color="textSecondary">
-                                    Форма изменена: {isDirty ? 'Да' : 'Нет'}
-                                </Typography>
-                                <Typography variant="caption" color="textSecondary">
-                                    Статус формы: {isValid ? 'VALID' : 'INVALID'}
-                                </Typography>
-                            </Box>
-                        )}
-                        
-                        <Button
-                            fullWidth
-                            type="submit"
-                            variant="contained"
-                            color="primary"
-                            size="large"
-                            disabled={!isValid || loading}
-                            startIcon={<PersonAdd />}
-                            className="submit-button"
-                        >
-                            {loading ? 'Регистрация...' : 'Создать аккаунт'}
-                        </Button>
-
-                        <Button
-                            fullWidth
-                            variant="text"
-                            onClick={() => {
-                                if (isDirty) {
-                                    setPendingNavigation('/auth');
-                                    setShowLeaveDialog(true);
-                                } else {
-                                    navigate('/auth');
-                                }
-                            }}
-                            disabled={loading}
-                        >
-                            Уже есть аккаунт? Войти
-                        </Button>
-                    </form>
-                </Paper>
-            </Container>
-
-            {/* Диалог подтверждения ухода со страницы */}
-            <Dialog
-                open={showLeaveDialog}
-                onClose={handleLeaveCancel}
-                aria-labelledby="leave-dialog-title"
-                aria-describedby="leave-dialog-description"
-            >
-                <DialogTitle id="leave-dialog-title">
-                    Подтверждение
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText id="leave-dialog-description">
-                        У вас есть несохраненные изменения. Вы действительно хотите покинуть страницу?
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleLeaveCancel} color="primary">
-                        Отмена
-                    </Button>
-                    <Button onClick={handleLeaveConfirm} color="error" autoFocus>
-                        Покинуть страницу
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </>
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
+        <CircularProgress />
+      </Box>
     );
-};
+  }
 
-export default Sign;
+  if (!user) {
+    // Сохраняем текущий URL для редиректа после входа
+    return <Navigate to={redirectTo} state={{ from: location.pathname }} replace />;
+  }
+
+  return <>{children}</>;
+};
 ```
 
-## 5. Обновление маршрутизации с использованием Guards
+## 2. Создаем хук для защиты от несохраненных изменений (src/hooks/usePreventUnsavedChanges.ts)
 
-**src/App.tsx:**
-```tsx
+```typescript
+import { useEffect, useCallback, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+type UsePreventUnsavedChangesProps = {
+  isDirty: boolean;
+  message?: string;
+  onConfirm?: () => void;
+  onCancel?: () => void;
+};
+
+export const usePreventUnsavedChanges = ({
+  isDirty,
+  message = 'У вас есть несохраненные изменения. Вы действительно хотите покинуть страницу?',
+  onConfirm,
+  onCancel,
+}: UsePreventUnsavedChangesProps) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const unblockRef = useRef<() => void>();
+
+  // Блокируем навигацию внутри приложения
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = message;
+      return message;
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isDirty, message]);
+
+  // Функция для проверки перед навигацией
+  const checkBeforeNavigate = useCallback(
+    (to: string) => {
+      if (!isDirty) return true;
+
+      const confirmLeave = window.confirm(message);
+      if (confirmLeave) {
+        onConfirm?.();
+        return true;
+      } else {
+        onCancel?.();
+        return false;
+      }
+    },
+    [isDirty, message, onConfirm, onCancel]
+  );
+
+  // Перехватываем клики по ссылкам
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const link = target.closest('a');
+      
+      if (link && isDirty && link.href && link.href.startsWith(window.location.origin)) {
+        e.preventDefault();
+        const path = link.href.replace(window.location.origin, '');
+        
+        if (checkBeforeNavigate(path)) {
+          navigate(path);
+        }
+      }
+    };
+
+    document.addEventListener('click', handleClick);
+    return () => document.removeEventListener('click', handleClick);
+  }, [isDirty, navigate, checkBeforeNavigate]);
+
+  return {
+    checkBeforeNavigate,
+  };
+};
+```
+
+## 3. Создаем компонент ConfirmDialog (src/components/guards/ConfirmDialog.tsx)
+
+```typescript
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  Button,
+} from '@mui/material';
+import { AlertTriangle } from 'lucide-react';
+
+type ConfirmDialogProps = {
+  open: boolean;
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  severity?: 'error' | 'warning' | 'info';
+};
+
+export const ConfirmDialog = ({
+  open,
+  title = 'Подтверждение',
+  message,
+  confirmText = 'Подтвердить',
+  cancelText = 'Отмена',
+  onConfirm,
+  onCancel,
+  severity = 'warning',
+}: ConfirmDialogProps) => {
+  const getColor = () => {
+    switch (severity) {
+      case 'error': return 'error';
+      case 'warning': return 'warning';
+      case 'info': return 'info';
+      default: return 'primary';
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-description"
+    >
+      <DialogTitle id="confirm-dialog-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <AlertTriangle color={severity === 'error' ? '#f44336' : '#ff9800'} size={24} />
+        {title}
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText id="confirm-dialog-description">
+          {message}
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCancel} color="inherit">
+          {cancelText}
+        </Button>
+        <Button onClick={onConfirm} color={getColor()} variant="contained" autoFocus>
+          {confirmText}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+```
+
+## 4. Создаем компонент для защиты формы регистрации (src/components/guards/PreventUnsavedChanges.tsx)
+
+```typescript
+import React, { useState, useEffect } from 'react';
+import { usePreventUnsavedChanges } from '../../hooks/usePreventUnsavedChanges';
+import { ConfirmDialog } from './ConfirmDialog';
+
+type PreventUnsavedChangesProps = {
+  isDirty: boolean;
+  message?: string;
+  children: React.ReactNode;
+  onConfirm?: () => void;
+};
+
+export const PreventUnsavedChanges = ({
+  isDirty,
+  message = 'У вас есть несохраненные изменения. Вы действительно хотите покинуть страницу?',
+  children,
+  onConfirm,
+}: PreventUnsavedChangesProps) => {
+  const [showDialog, setShowDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+
+  const { checkBeforeNavigate } = usePreventUnsavedChanges({
+    isDirty,
+    message,
+    onConfirm: () => {
+      if (pendingNavigation) {
+        window.location.href = pendingNavigation;
+      }
+      onConfirm?.();
+    },
+  });
+
+  // Перехватываем навигацию через history API
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const handlePopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      setShowDialog(true);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isDirty]);
+
+  const handleConfirm = () => {
+    setShowDialog(false);
+    if (pendingNavigation) {
+      window.location.href = pendingNavigation;
+    }
+  };
+
+  return (
+    <>
+      {children}
+      <ConfirmDialog
+        open={showDialog}
+        title="Несохраненные изменения"
+        message={message}
+        confirmText="Покинуть страницу"
+        cancelText="Остаться"
+        onConfirm={handleConfirm}
+        onCancel={() => setShowDialog(false)}
+        severity="warning"
+      />
+    </>
+  );
+};
+```
+
+## 5. Обновляем страницу регистрации с защитой (src/pages/RegisterPage.tsx)
+
+```typescript
+import React, { useState, useEffect } from 'react';
+import { Container, Paper, Typography, Box, Alert } from '@mui/material';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { UserPlus } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { RegisterForm } from '../components/RegisterForm';
+import { PreventUnsavedChanges } from '../components/guards/PreventUnsavedChanges';
+
+type FormData = {
+  login: string;
+  password: string;
+  name: string;
+};
+
+export const RegisterPage = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { register: registerUser } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [showDialog, setShowDialog] = useState(false);
+  
+  const { register, handleSubmit, watch, formState, setError, clearErrors } = useForm<FormData>({
+    mode: 'onChange',
+    defaultValues: {
+      login: '',
+      password: '',
+      name: '',
+    },
+  });
+
+  const { errors, touchedFields, isValid, isDirty } = formState;
+  const loginValue = watch('login');
+
+  // Очищаем ошибку для логина при изменении
+  useEffect(() => {
+    if (loginValue !== 'admin') {
+      clearErrors('login');
+    }
+  }, [loginValue, clearErrors]);
+
+  const validateLogin = (value: string) => {
+    if (!value) return 'Логин обязателен';
+    if (value.length < 3) return 'Минимум 3 символа';
+    if (value === 'admin') return 'Недопустимый логин пользователя';
+    return undefined;
+  };
+
+  const validatePassword = (value: string) => {
+    if (!value) return 'Пароль обязателен';
+    if (value.length < 3) return 'Минимум 3 символа';
+    if (value.length > 8) return 'Максимум 8 символов';
+    return undefined;
+  };
+
+  const onSubmit = async (data: FormData) => {
+    try {
+      setLoading(true);
+      setServerError('');
+      await registerUser(data);
+      navigate('/login', { state: { registered: true } });
+    } catch (err: any) {
+      const errors = err.response?.data?.errors;
+      if (errors) {
+        if (errors.Login) {
+          setError('login', { type: 'manual', message: errors.Login[0] });
+        }
+        setServerError('Проверьте правильность заполнения полей');
+      } else {
+        setServerError(err.response?.data?.message || 'Ошибка регистрации');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <PreventUnsavedChanges isDirty={isDirty && !loading}>
+      <Container maxWidth="sm" sx={{ py: 4 }}>
+        <Paper sx={{ p: 4 }}>
+          <Box display="flex" flexDirection="column" alignItems="center" mb={3}>
+            <UserPlus size={48} color="#3f51b5" />
+            <Typography variant="h4" sx={{ mt: 2 }}>Регистрация</Typography>
+          </Box>
+
+          {location.state?.success && (
+            <Alert severity="success" sx={{ mb: 2 }}>
+              Регистрация успешна! Теперь вы можете войти.
+            </Alert>
+          )}
+
+          {serverError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {serverError}
+            </Alert>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {/* Поля формы (как в RegisterForm) */}
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={!isValid || loading}
+              >
+                {loading ? 'Регистрация...' : 'Зарегистрироваться'}
+              </Button>
+            </Box>
+          </form>
+
+          {isDirty && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              ✏️ У вас есть несохраненные изменения
+            </Alert>
+          )}
+
+          <Box textAlign="center" mt={2}>
+            <Typography variant="body2">
+              Уже есть аккаунт?{' '}
+              <Button color="primary" onClick={() => navigate('/login')}>
+                Войти
+              </Button>
+            </Typography>
+          </Box>
+        </Paper>
+      </Container>
+    </PreventUnsavedChanges>
+  );
+};
+```
+
+## 6. Создаем страницу 404 (src/pages/NotFoundPage.tsx)
+
+```typescript
+import React from 'react';
+import { Container, Paper, Typography, Box, Button } from '@mui/material';
+import { Home, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+export const NotFoundPage = () => {
+  const navigate = useNavigate();
+
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Paper sx={{ p: 6, textAlign: 'center' }}>
+        <AlertCircle size={80} color="#f44336" />
+        
+        <Typography variant="h1" sx={{ fontSize: '6rem', fontWeight: 'bold', color: '#f44336' }}>
+          404
+        </Typography>
+        
+        <Typography variant="h4" gutterBottom>
+          Страница не найдена
+        </Typography>
+        
+        <Typography variant="body1" color="text.secondary" paragraph sx={{ mb: 4 }}>
+          Запрашиваемая страница не существует или была перемещена.
+        </Typography>
+
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={<Home size={20} />}
+          onClick={() => navigate('/')}
+        >
+          На главную
+        </Button>
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 7. Создаем страницу 500 (src/pages/ServerErrorPage.tsx)
+
+```typescript
+import React from 'react';
+import { Container, Paper, Typography, Box, Button, Alert } from '@mui/material';
+import { Home, RefreshCw, AlertTriangle } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+export const ServerErrorPage = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const error = location.state?.error;
+
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Paper sx={{ p: 6, textAlign: 'center' }}>
+        <AlertTriangle size={80} color="#f44336" />
+        
+        <Typography variant="h1" sx={{ fontSize: '6rem', fontWeight: 'bold', color: '#f44336' }}>
+          500
+        </Typography>
+        
+        <Typography variant="h4" gutterBottom>
+          Ошибка сервера
+        </Typography>
+        
+        <Typography variant="body1" color="text.secondary" paragraph>
+          Произошла внутренняя ошибка сервера. Пожалуйста, попробуйте позже.
+        </Typography>
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 4, textAlign: 'left' }}>
+            <Typography variant="body2" component="pre" sx={{ fontFamily: 'monospace' }}>
+              {JSON.stringify(error, null, 2)}
+            </Typography>
+          </Alert>
+        )}
+
+        <Box display="flex" gap={2} justifyContent="center">
+          <Button
+            variant="contained"
+            startIcon={<Home size={20} />}
+            onClick={() => navigate('/')}
+          >
+            На главную
+          </Button>
+          
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCw size={20} />}
+            onClick={() => window.location.reload()}
+          >
+            Обновить
+          </Button>
+        </Box>
+      </Paper>
+    </Container>
+  );
+};
+```
+
+## 8. Обновляем App.tsx с защищенными маршрутами
+
+```typescript
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { LoadingProvider } from './contexts/LoadingContext';
-import Header from './components/Header';
-import LoadingSpinner from './components/LoadingSpinner';
-import Home from './pages/Home';
-import Users from './pages/Users';
-import Auth from './pages/Auth';
-import Sign from './pages/Sign';
-import NotFound from './pages/NotFound';
-import ErrorServer from './pages/ErrorServer';
-import { AuthGuard } from './guards/AuthGuard';
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
-import './App.css';
+import { GlobalLoader } from './components/GlobalLoader';
+import { AuthGuard } from './components/guards/AuthGuard';
+import { Header } from './components/Header';
+import { HomePage } from './pages/HomePage';
+import { UsersPage } from './pages/UsersPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { LoadingDemoPage } from './pages/LoadingDemoPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { ServerErrorPage } from './pages/ServerErrorPage';
+import { setLoadingCallback } from './api/client';
+import { useLoading } from './contexts/LoadingContext';
 
 const theme = createTheme({
-    palette: {
-        primary: {
-            main: '#3f51b5',
-        },
-        secondary: {
-            main: '#f50057',
-        },
-    },
-    typography: {
-        fontFamily: 'Roboto, "Helvetica Neue", sans-serif',
-    },
+  palette: {
+    primary: { main: '#3f51b5' },
+  },
 });
 
+const LoadingBridge = () => {
+  const { setLoading } = useLoading();
+  useEffect(() => {
+    setLoadingCallback(setLoading);
+  }, [setLoading]);
+  return null;
+};
+
 function App() {
-    return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Toaster
-                position="bottom-center"
-                toastOptions={{
-                    duration: 3000,
-                    style: {
-                        background: '#363636',
-                        color: '#fff',
-                    },
-                }}
-            />
-            <LoadingProvider>
-                <AuthProvider>
-                    <Router>
-                        <div className="app">
-                            <LoadingSpinner />
-                            <Header />
-                            <main className="main-content">
-                                <Routes>
-                                    {/* Публичные маршруты */}
-                                    <Route path="/" element={<Home />} />
-                                    <Route path="/home" element={<Navigate to="/" replace />} />
-                                    <Route path="/auth" element={<Auth />} />
-                                    <Route path="/sign" element={<Sign />} />
-                                    
-                                    {/* Защищенные маршруты */}
-                                    <Route path="/users" element={
-                                        <AuthGuard>
-                                            <Users />
-                                        </AuthGuard>
-                                    } />
-                                    
-                                    {/* Маршруты ошибок */}
-                                    <Route path="/not-found" element={<NotFound />} />
-                                    <Route path="/error-server" element={<ErrorServer />} />
-                                    <Route path="*" element={<Navigate to="/not-found" replace />} />
-                                </Routes>
-                            </main>
-                        </div>
-                    </Router>
-                </AuthProvider>
-            </LoadingProvider>
-        </ThemeProvider>
-    );
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <LoadingProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <LoadingBridge />
+            <GlobalLoader message="Загрузка..." />
+            <Header />
+            <Routes>
+              {/* Публичные маршруты */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/loading-demo" element={<LoadingDemoPage />} />
+              
+              {/* Защищенные маршруты */}
+              <Route path="/users" element={
+                <AuthGuard>
+                  <UsersPage />
+                </AuthGuard>
+              } />
+              <Route path="/profile/:id" element={
+                <AuthGuard>
+                  <ProfilePage />
+                </AuthGuard>
+              } />
+              
+              {/* Маршруты ошибок */}
+              <Route path="/404" element={<NotFoundPage />} />
+              <Route path="/500" element={<ServerErrorPage />} />
+              <Route path="*" element={<Navigate to="/404" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </LoadingProvider>
+    </ThemeProvider>
+  );
 }
 
 export default App;
 ```
 
-## 6. Обновление компонента Users для проверки авторизации
+## 9. Обновляем LoginPage с обработкой returnUrl
 
-**src/pages/Users.tsx:**
-```tsx
-import React, { useEffect, useState } from 'react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Typography,
-    Alert,
-    Box,
-    Button,
-    Chip
-} from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import { usersService } from '../services/users.service';
-import User from '../models/user.entity';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useLoading } from '../contexts/LoadingContext';
-import './Users.css';
+```typescript
+// В LoginPage.tsx добавить:
+import { useLocation } from 'react-router-dom';
 
-const Users: React.FC = () => {
-    const [users, setUsers] = useState<User[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [refreshKey, setRefreshKey] = useState(0);
-    const { currentUser } = useAuth();
-    const { loading } = useLoading();
-    const navigate = useNavigate();
-    const location = useLocation();
+// Внутри компонента:
+const location = useLocation();
+const from = location.state?.from || '/';
 
-    useEffect(() => {
-        // AuthGuard уже должен защитить этот маршрут,
-        // но добавим дополнительную проверку для безопасности
-        if (!currentUser) {
-            console.log('Пользователь не авторизован, перенаправление...');
-            navigate('/auth', { state: { from: location } });
-            return;
-        }
-        loadUsers();
-    }, [currentUser, navigate, location, refreshKey]);
-
-    const loadUsers = async () => {
-        try {
-            setError(null);
-            const data = await usersService.getAll();
-            setUsers(data);
-        } catch (err: any) {
-            if (err.response?.status === 401) {
-                setError('Сессия истекла. Пожалуйста, войдите в систему заново.');
-                // Перенаправляем на страницу входа после небольшой задержки
-                setTimeout(() => {
-                    navigate('/auth', { state: { from: location } });
-                }, 2000);
-            } else {
-                setError('Не удалось загрузить пользователей');
-            }
-            console.error(err);
-        }
-    };
-
-    const handleRefresh = () => {
-        setRefreshKey(prev => prev + 1);
-    };
-
-    if (!currentUser) {
-        return null; // Перенаправление происходит в useEffect
-    }
-
-    return (
-        <div className="users-container">
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h4" component="h1">
-                    Пользователи: {users.length}
-                </Typography>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<RefreshIcon />}
-                    onClick={handleRefresh}
-                    disabled={loading}
-                >
-                    Обновить
-                </Button>
-            </Box>
-
-            {loading && (
-                <Chip 
-                    label="Загрузка данных..." 
-                    color="info" 
-                    size="small" 
-                    sx={{ mb: 2 }}
-                />
-            )}
-            
-            {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    {error}
-                </Alert>
-            )}
-            
-            {users.length === 0 && !loading && !error ? (
-                <Alert severity="warning">
-                    Сервер API не активен или нет пользователей
-                </Alert>
-            ) : (
-                <TableContainer component={Paper} elevation={3}>
-                    <Table sx={{ minWidth: 650 }} aria-label="simple table">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>ID</TableCell>
-                                <TableCell>Имя</TableCell>
-                                <TableCell>Логин</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {users.map((user) => (
-                                <TableRow key={user.id}>
-                                    <TableCell>{user.id}</TableCell>
-                                    <TableCell>{user.name}</TableCell>
-                                    <TableCell>{user.login || '-'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            )}
-        </div>
-    );
+const onSuccess = () => {
+  navigate(from, { replace: true });
 };
-
-export default Users;
 ```
 
-## 7. Обновление компонента Sign.css
+## 10. Добавляем тестовую страницу для демонстрации защитников
 
-**src/pages/Sign.css:**
-```css
-.sign-container {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 80vh;
-    padding: 1rem;
-}
+```typescript
+// src/pages/GuardsDemoPage.tsx
+import React, { useState } from 'react';
+import { Container, Paper, Typography, Box, Button, TextField, Alert } from '@mui/material';
+import { Shield, AlertTriangle } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { usePreventUnsavedChanges } from '../hooks/usePreventUnsavedChanges';
 
-.sign-paper {
-    padding: 2rem;
-    width: 100%;
-    max-width: 450px;
-}
+export const GuardsDemoPage = () => {
+  const [text, setText] = useState('');
+  const navigate = useNavigate();
+  const isDirty = text.length > 0;
 
-.sign-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 1.5rem;
-}
+  usePreventUnsavedChanges({
+    isDirty,
+    message: 'У вас есть несохраненный текст. Вы действительно хотите уйти?',
+  });
 
-.submit-button {
-    margin-top: 0.5rem;
-    height: 48px;
-}
+  return (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Paper sx={{ p: 4 }}>
+        <Box display="flex" alignItems="center" gap={2} mb={3}>
+          <Shield size={32} color="#3f51b5" />
+          <Typography variant="h4">Демо защитников</Typography>
+        </Box>
 
-.validation-alert {
-    margin: 0.5rem 0;
-    text-align: center;
-}
+        <Alert severity="info" sx={{ mb: 3 }}>
+          <Typography variant="body2">
+            Введите текст и попробуйте уйти со страницы - появится предупреждение.
+          </Typography>
+        </Alert>
 
-.dirty-indicator {
-    margin: 0.5rem 0;
-    font-size: 0.875rem;
-}
+        <TextField
+          fullWidth
+          label="Введите что-нибудь"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          multiline
+          rows={4}
+          sx={{ mb: 3 }}
+        />
 
-.debug-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 1rem;
-    background-color: #f5f5f5;
-    border-radius: 4px;
-    font-size: 0.75rem;
-}
+        <Box display="flex" gap={2}>
+          <Button
+            variant="contained"
+            component={Link}
+            to="/"
+          >
+            На главную (с защитой)
+          </Button>
+          
+          <Button
+            variant="outlined"
+            onClick={() => navigate('/users')}
+          >
+            К пользователям (с защитой)
+          </Button>
+        </Box>
 
-/* Стиль для disabled кнопки */
-button[disabled] {
-    background-color: #b7b7b7 !important;
-    color: rgba(0, 0, 0, 0.26) !important;
-    cursor: not-allowed !important;
-}
+        {isDirty && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            <AlertTriangle size={16} /> Есть несохраненные изменения!
+          </Alert>
+        )}
+      </Paper>
+    </Container>
+  );
+};
 ```
 
-## Тестирование
+## Тестирование функциональности
 
-1. **Тест AuthGuard**:
-   - Выйдите из системы
-   - Попробуйте перейти по прямой ссылке `/users`
-   - Должно появиться уведомление "Пользователь не авторизован"
-   - Должен произойти редирект на `/auth` с сохранением returnUrl
+1. **AuthGuard**:
+   - Попробуйте зайти на `/users` без авторизации → редирект на `/login`
+   - После входа должно вернуть на `/users`
 
-2. **Тест PreventUnsavedChanges**:
-   - Перейдите на страницу регистрации `/sign`
-   - Заполните любое поле
-   - Попробуйте перейти по ссылке "Уже есть аккаунт? Войти"
-   - Должно появиться диалоговое окно с подтверждением
-   - Попробуйте обновить страницу - должно появиться стандартное предупреждение браузера
+2. **PreventUnsavedChanges**:
+   - Зайдите на `/register`, заполните любое поле
+   - Попробуйте перейти по ссылке "Уже есть аккаунт?" → появится предупреждение
+   - Попробуйте обновить страницу → предупреждение браузера
 
-## Сравнение Angular vs React подходов для Guards
+3. **404 страница**:
+   - Зайдите на несуществующий URL → покажет 404
 
-| Angular | React |
-|---------|-------|
-| `CanActivateFn` для защиты маршрутов | Компонент-обертка `AuthGuard` |
-| `CanDeactivateFn` для защиты от ухода | Хук `usePreventUnsavedChanges` + диалог |
-| `inject(Router)` для навигации | `useNavigate()` хук |
-| `snackBar.open()` для уведомлений | `toast.error()` |
-| `queryParams: { returnUrl: state.url }` | `state: { from: location }` |
+4. **500 страница**:
+   - Можно вызвать через демо ошибок
 
-## Команды Git
+## Что получилось:
 
-```bash
-# Проверка статуса
-git status
-
-# Создание ветки sprint10
-git switch -c sprint10
-
-# Добавление всех изменений
-git add -A
-
-# Создание коммита
-git commit -m "Выполнен sprint10: Защитники маршрутов"
-
-# Переключение на master
-git switch master
-
-# Ребейз sprint10 в master
-git rebase sprint10
-```
-
-Эта реализация полностью повторяет функциональность Angular guards с:
-- Защитой маршрутов от неавторизованных пользователей
-- Сохранением returnUrl для редиректа после авторизации
-- Защитой от потери несохраненных данных в форме
-- Уведомлениями о необходимости авторизации
+✅ **AuthGuard** - защита маршрутов от неавторизованных
+✅ **returnUrl** - редирект обратно после входа
+✅ **PreventUnsavedChanges** - защита от потери данных
+✅ **Кастомный ConfirmDialog** - красивое подтверждение
+✅ **Страницы ошибок** - 404 и 500
+✅ **Демо-страница** - для тестирования защитников

@@ -1,8 +1,8 @@
 ## 1. Создание проекта
 
 ```bash
-npm create vite@latest sprint1-react -- --template react-ts
-cd sprint1-react
+npm create vite@latest sampleapp-react
+cd sampleapp-react
 npm install
 npm install axios @tanstack/react-query @mui/material @emotion/react @emotion/styled lucide-react react-router-dom
 ```
